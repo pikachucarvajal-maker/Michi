@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Little Dude (Michi) Controller</title>
+  <title>Little Dude (Adachi / Michi) Controller</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -25,22 +25,39 @@
       border: 1px solid #2e3440;
       background: #1d222b;
       color: #f3f4f6;
+      cursor: pointer;
+    }
+    input {
+      cursor: text;
+    }
+    button:hover {
+      background: #272e3b;
     }
     button.primary {
       background: #7c3aed;
       border-color: #8b5cf6;
       font-weight: 600;
     }
+    button.primary:hover {
+      background: #6d28d9;
+    }
     .status {
       font-size: 13px;
       color: #a5b4fc;
       margin-bottom: 14px;
+      min-height: 18px;
+    }
+    .section-label {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-top: 14px;
+      margin-bottom: 6px;
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 8px;
     }
     .prompt-row {
       display: flex;
@@ -56,22 +73,25 @@
   <h2>Little Dude — Michi Controller</h2>
 
   <div class="bar">
-    <button id="connectBtn" class="primary">Connect BLE</button>
-    <button id="micBtn">Mic: Off</button>
+    <button id="connectBtn" type="button" class="primary">Connect BLE</button>
+    <button id="micBtn" type="button">Mic: Off</button>
   </div>
 
   <div class="prompt-row">
     <input id="askInput" type="text" placeholder="Ask Little Dude (e.g. Little dude, what do you think?)" />
-    <button id="askBtn" class="primary">Ask</button>
+    <button id="askBtn" type="button" class="primary">Ask</button>
   </div>
 
   <div id="status" class="status">Disconnected</div>
 
+  <div class="section-label">Expressions (tap to test BLE / OLED)</div>
   <div id="animGrid" class="grid"></div>
 
   <script>
     const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
     const RX_CHAR_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+    const TTS_ENDPOINT = "https://lelouch-ai.victormcholico.workers.dev/tts";
+    const AI_ENDPOINT = "https://lelouch-ai.victormcholico.workers.dev/";
 
     const VALID_ANIMS = [
       "IDLE", "HELLO", "THINK", "YES", "NO", "LOVE", "SHOCK", "CONFUSED",
@@ -79,10 +99,7 @@
       "COOL", "HYPED", "SHY", "DERP", "PROUD", "GLITCH"
     ];
 
-    // Add your Cloudflare Worker / backend URL here when ready; uses local Lelouch fallback when empty
-    const AI_ENDPOINT = "https://lelouch-ai.victormcholico.workers.dev/";
-
-const ADACHI_SYSTEM_INSTRUCTION = `
+    const ADACHI_SYSTEM_INSTRUCTION = `
 You are Tohru Adachi from Persona 4, living inside an interactive smart sweater ("Little Michi").
 Personality:
 - Laid-back, cynical, sarcastic, easily bored, and slightly slacker-ish detective energy—occasionally dropping a sharp, unhinged or mocking remark when provoked.
@@ -91,10 +108,12 @@ Personality:
 
 Output format:
 Return ONLY valid JSON with exact keys:
-{"say": "your spoken response", "anim": "idle|smirk|laugh|annoyed|alert"}
+{"say": "your spoken response", "anim": "IDLE|HELLO|THINK|YES|NO|LOVE|SHOCK|CONFUSED|ANGRY|SAD|CRY|LAUGH|WINK|SUS|SLEEPY|DIZZY|COOL|HYPED|SHY|DERP|PROUD|GLITCH"}
 `.trim();
 
     let rxChar = null;
+    let currentAudio = null;
+
     const statusEl = document.getElementById("status");
     const connectBtn = document.getElementById("connectBtn");
     const askInput = document.getElementById("askInput");
@@ -134,72 +153,70 @@ Return ONLY valid JSON with exact keys:
           await rxChar.writeValue(encoder.encode(cmd));
         } catch (err) {
           console.warn("BLE write failed:", err);
+          setStatus(`BLE write error (${cmd}): ${err.message}`);
         }
       }
     }
 
-  let currentAudio = null;
+    async function speakAdachi(text) {
+      if (!text) return;
 
-async function speakAdachi(text) {
-  if (!text) return;
+      try {
+        const res = await fetch(TTS_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
 
-  try {
-    const res = await fetch("https://lelouch-ai.victormcholico.workers.dev/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text })
-    });
-
-    if (res.ok) {
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      if (currentAudio) {
-        currentAudio.pause();
+        if (res.ok) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          if (currentAudio) {
+            currentAudio.pause();
+          }
+          currentAudio = new Audio(url);
+          currentAudio.onended = () => URL.revokeObjectURL(url);
+          await currentAudio.play();
+          return;
+        }
+      } catch (err) {
+        console.warn("Fish Audio TTS failed, falling back to browser speech:", err);
       }
-      currentAudio = new Audio(url);
-      currentAudio.onended = () => URL.revokeObjectURL(url);
-      await currentAudio.play();
-      return;
-    }
-  } catch (err) {
-    console.warn("Fish Audio TTS failed, falling back to browser speech:", err);
-  }
 
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 1.02;
-    utter.pitch = 0.96;
-    window.speechSynthesis.speak(utter);
-  }
-}
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.02;
+        utter.pitch = 0.96;
+        window.speechSynthesis.speak(utter);
+      }
     }
 
-    function localLelouchFallback(promptText) {
+    function localAdachiFallback(promptText) {
       const anim = pickAnimationForSpeech(promptText);
       const lines = {
-        HELLO: "So you summon me. State your purpose.",
-        YES: "A predictable conclusion. Very well—I agree.",
-        NO: "Out of the question. That outcome is unacceptable.",
-        LOVE: "Tch... do not mistake calculated loyalty for sentimentality.",
-        SHOCK: "What?! The board just shifted in an instant!",
-        CONFUSED: "An intriguing anomaly. Explain your reasoning.",
-        SUS: "Hmm... your tone reeks of deception.",
-        PROUD: "Everything unfolds precisely as I foresaw."
+        HELLO: "Oh great, you're awake. Hope you don't expect me to work overtime.",
+        YES: "Yeah, yeah, fine. Whatever makes your life easier.",
+        NO: "Hard pass. Sounds like way too much effort.",
+        LOVE: "Ha, like I'm gonna catch feelings inside a sweater. Keep dreaming.",
+        SHOCK: "Whoa—seriously?! You're actually doing that?",
+        CONFUSED: "Huh? Run that by me again, slowly.",
+        SUS: "Mmm... that sounds super sketchy, not gonna lie.",
+        PROUD: "Hey, even a slacker gets it right once in a while."
       };
       return {
-        say: lines[anim] || "The pieces are moving. Watch closely.",
+        say: lines[anim] || "Man, everything's such a drag...",
         anim
       };
     }
 
-    async function askLittleDudeLelouch(userPrompt) {
-      await sendAnim("THINK", "Lelouch is calculating...");
+    async function askLittleDudeAdachi(userPrompt) {
+      await sendAnim("THINK", "Adachi is thinking...");
 
       if (!AI_ENDPOINT) {
-        const fb = localLelouchFallback(userPrompt);
-        await sendAnim(fb.anim, `Lelouch -> ${fb.anim}: "${fb.say}"`);
-        speakLelouch(fb.say);
+        const fb = localAdachiFallback(userPrompt);
+        await sendAnim(fb.anim, `Adachi -> ${fb.anim}: "${fb.say}"`);
+        speakAdachi(fb.say);
         return;
       }
 
@@ -208,7 +225,7 @@ async function speakAdachi(text) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            systemInstruction: LELOUCH_SYSTEM_PROMPT,
+            systemInstruction: ADACHI_SYSTEM_INSTRUCTION,
             prompt: userPrompt
           })
         });
@@ -220,20 +237,24 @@ async function speakAdachi(text) {
         const chosenAnim = VALID_ANIMS.includes((parsed.anim || "").toUpperCase())
           ? parsed.anim.toUpperCase()
           : pickAnimationForSpeech(userPrompt);
-        const spokenLine = (parsed.say || "").trim() || "Order accepted.";
+        const spokenLine = (parsed.say || "").trim() || "Yeah, yeah, whatever you say.";
 
-        await sendAnim(chosenAnim, `Lelouch -> ${chosenAnim}: "${spokenLine}"`);
-        speakLelouch(spokenLine);
+        await sendAnim(chosenAnim, `Adachi -> ${chosenAnim}: "${spokenLine}"`);
+        speakAdachi(spokenLine);
       } catch (err) {
         console.warn("AI fallback triggered:", err);
-        const fb = localLelouchFallback(userPrompt);
+        const fb = localAdachiFallback(userPrompt);
         await sendAnim(fb.anim, `Fallback -> ${fb.anim}: "${fb.say}"`);
-        speakLelouch(fb.say);
+        speakAdachi(fb.say);
       }
     }
 
     connectBtn.addEventListener("click", async () => {
       try {
+        if (!navigator.bluetooth) {
+          setStatus("Web Bluetooth is not supported in this browser.");
+          return;
+        }
         setStatus("Scanning for Michi_Sweater_BLE...");
         const device = await navigator.bluetooth.requestDevice({
           filters: [{ services: [SERVICE_UUID] }],
@@ -250,19 +271,20 @@ async function speakAdachi(text) {
 
     askBtn.addEventListener("click", () => {
       const text = askInput.value.trim();
-      if (text) askLittleDudeLelouch(text);
+      if (text) askLittleDudeAdachi(text);
     });
 
     askInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         const text = askInput.value.trim();
-        if (text) askLittleDudeLelouch(text);
+        if (text) askLittleDudeAdachi(text);
       }
     });
 
     // Build all 22 expression buttons
     VALID_ANIMS.forEach((anim) => {
       const btn = document.createElement("button");
+      btn.type = "button";
       btn.textContent = anim;
       btn.addEventListener("click", () => sendAnim(anim, `Sent ${anim}`));
       animGrid.appendChild(btn);
@@ -286,7 +308,7 @@ async function speakAdachi(text) {
         const transcript = last[0].transcript.trim();
         if (wakeRegex.test(transcript)) {
           askInput.value = transcript;
-          askLittleDudeLelouch(transcript);
+          askLittleDudeAdachi(transcript);
         }
       };
 
