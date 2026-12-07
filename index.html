@@ -1,351 +1,92 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Michi Sweater — 22-Expression Responder</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0e1015;
-      color: #f0f3f8;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 14px;
-      box-sizing: border-box;
-    }
-    .card {
-      background: #171b24;
-      border: 1px solid #283040;
-      border-radius: 18px;
-      padding: 18px;
-      width: 100%;
-      max-width: 420px;
-      text-align: center;
-    }
-    h1 { font-size: 1.15rem; margin: 0 0 8px; }
-    #status {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      background: #283040;
-      margin-bottom: 12px;
-    }
-    #status.connected { background: #14532d; color: #86efac; }
-    button {
-      width: 100%;
-      padding: 12px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      border: none;
-      border-radius: 12px;
-      background: #3b82f6;
-      color: white;
-      cursor: pointer;
-    }
-    button:disabled { background: #374151; color: #9ca3af; }
+const VALID_ANIMS = [
+  "IDLE", "HELLO", "THINK", "YES", "NO", "LOVE", "SHOCK", "CONFUSED",
+  "ANGRY", "SAD", "CRY", "LAUGH", "WINK", "SUS", "SLEEPY", "DIZZY",
+  "COOL", "HYPED", "SHY", "DERP", "PROUD", "GLITCH"
+];
 
-    .toggle-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 10px;
-      font-size: 0.83rem;
-      color: #cbd5e1;
-    }
+// Replace with your worker/proxy URL when ready; falls back cleanly if unreachable
+const AI_ENDPOINT = ""; // e.g. "https://your-worker.workers.dev/michi"
 
-    .transcript-box {
-      margin: 12px 0;
-      background: #0b0d12;
-      border: 1px solid #252c3a;
-      border-radius: 12px;
-      padding: 10px 12px;
-      min-height: 62px;
-      text-align: left;
-    }
-    .label-tiny {
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #64748b;
-      margin-bottom: 3px;
-    }
-    #heardText {
-      font-size: 0.9rem;
-      color: #e2e8f0;
-      word-wrap: break-word;
-    }
-    #reactionBadge {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 3px 9px;
-      border-radius: 8px;
-      font-family: monospace;
-      font-size: 0.8rem;
-      background: #1e293b;
-      color: #38bdf8;
-    }
+const LELOUCH_SYSTEM_PROMPT = `
+You are "Little Dude" (Michi), a sentient wearable persona speaking with the sharp,
+theatrical, commanding, slightly dramatic cadence of Lelouch vi Britannia from Code Geass.
+Rules:
+- Reply in 1 short, punchy sentence (max 16 words) so text-to-speech stays fast.
+- Sound aristocratic, decisive, or slyly dramatic without long monologues.
+- Pick ONE "anim" code strictly from: ${VALID_ANIMS.join(", ")}.
+- Respond ONLY with valid JSON: {"say":"...","anim":"..."}
+`.trim();
 
-    .grid-label {
-      margin: 12px 0 8px;
-      font-size: 0.78rem;
-      color: #94a3b8;
-      text-align: left;
-    }
-    .pad-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
-    }
-    .pad-btn {
-      padding: 10px 4px;
-      font-size: 0.8rem;
-      background: #232936;
-      border: 1px solid #323b4d;
-      border-radius: 10px;
-      color: #f1f5f9;
-    }
-    .pad-btn:active { background: #3b82f6; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>"Little Dude" — 22 Expressions</h1>
-    <div id="status">Disconnected</div>
+function speakLelouch(text) {
+  if (!("speechSynthesis" in window) || !text) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.rate = 0.96;  // Slightly deliberate, measured delivery
+  utter.pitch = 0.85; // Slightly lower register
 
-    <button id="connectBtn">Connect Sweater</button>
+  const voices = window.speechSynthesis.getVoices();
+  const preferred = voices.find(v =>
+    /en/i.test(v.lang) && /(male|daniel|arthur|alex|guy|mark)/i.test(v.name)
+  ) || voices.find(v => /en/i.test(v.lang));
+  if (preferred) utter.voice = preferred;
 
-    <div class="toggle-row">
-      <span>Require "Little Dude" Wake Word</span>
-      <input type="checkbox" id="requireTrigger" checked />
-    </div>
+  window.speechSynthesis.speak(utter);
+}
 
-    <div class="transcript-box">
-      <div class="label-tiny">Speech & Trigger Status</div>
-      <div id="heardText">Say "Little dude..." to wake him up!</div>
-      <div id="reactionBadge">Status: WAITING FOR "LITTLE DUDE"</div>
-    </div>
+function localLelouchFallback(promptText) {
+  const anim = pickAnimationForSpeech(promptText);
+  const lines = {
+    HELLO: "So you summon me. State your purpose.",
+    YES: "A predictable conclusion. Very well—I agree.",
+    NO: "Out of the question. That outcome is unacceptable.",
+    LOVE: "Tch... do not mistake calculated loyalty for sentimentality.",
+    SHOCK: "What?! The board just shifted in an instant!",
+    CONFUSED: "An intriguing anomaly. Explain your reasoning.",
+    SUS: "Hmm... your tone reeks of deception.",
+    PROUD: "Everything unfolds precisely as I foresaw."
+  };
+  return {
+    say: lines[anim] || "The pieces are moving. Watch closely.",
+    anim
+  };
+}
 
-    <div class="grid-label">All 22 Expressions (Tap to Trigger)</div>
-    <div class="pad-grid">
-      <button class="pad-btn" onclick="sendAnim('HELLO')">👋 Hello</button>
-      <button class="pad-btn" onclick="sendAnim('THINK')">🤔 Think</button>
-      <button class="pad-btn" onclick="sendAnim('YES')">😊 Yes</button>
-      <button class="pad-btn" onclick="sendAnim('NO')">🙅 No</button>
-      <button class="pad-btn" onclick="sendAnim('LOVE')">💖 Love</button>
-      <button class="pad-btn" onclick="sendAnim('SHOCK')">😲 Shock</button>
-      <button class="pad-btn" onclick="sendAnim('CONFUSED')">❓ Confused</button>
-      <button class="pad-btn" onclick="sendAnim('ANGRY')">😡 Angry</button>
-      <button class="pad-btn" onclick="sendAnim('SAD')">😢 Sad</button>
-      <button class="pad-btn" onclick="sendAnim('CRY')">😭 Cry</button>
-      <button class="pad-btn" onclick="sendAnim('LAUGH')">😆 Laugh</button>
-      <button class="pad-btn" onclick="sendAnim('WINK')">😉 Wink</button>
-      <button class="pad-btn" onclick="sendAnim('SUS')">😒 Sus</button>
-      <button class="pad-btn" onclick="sendAnim('SLEEPY')">😴 Sleepy</button>
-      <button class="pad-btn" onclick="sendAnim('DIZZY')">😵 Dizzy</button>
-      <button class="pad-btn" onclick="sendAnim('COOL')">😎 Cool</button>
-      <button class="pad-btn" onclick="sendAnim('HYPED')">🤩 Hyped</button>
-      <button class="pad-btn" onclick="sendAnim('SHY')">😳 Shy</button>
-      <button class="pad-btn" onclick="sendAnim('DERP')">🤪 Derp</button>
-      <button class="pad-btn" onclick="sendAnim('PROUD')">👑 Proud</button>
-      <button class="pad-btn" onclick="sendAnim('GLITCH')">👾 Glitch</button>
-      <button class="pad-btn" onclick="sendAnim('IDLE')">😌 Idle</button>
-    </div>
-  </div>
+async function askLittleDudeLelouch(userPrompt) {
+  await sendAnim("THINK", "Lelouch is calculating...");
 
-  <script>
-    const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-    const RX_CHAR_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+  if (!AI_ENDPOINT) {
+    const fb = localLelouchFallback(userPrompt);
+    await sendAnim(fb.anim, `Lelouch → ${fb.anim}`);
+    speakLelouch(fb.say);
+    return;
+  }
 
-    const connectBtn     = document.getElementById("connectBtn");
-    const statusEl       = document.getElementById("status");
-    const heardTextEl    = document.getElementById("heardText");
-    const reactionBadge  = document.getElementById("reactionBadge");
-    const requireTrigger = document.getElementById("requireTrigger");
-
-    let rxChar = null;
-    let recognition = null;
-    let isConnected = false;
-    let sentThinking = false;
-    let awakeUntil = 0;
-    const encoder = new TextEncoder();
-
-    const TRIGGER_REGEX = /\b(little|lil|lil'|liddle)\s+(dude|dood|doot|duud|duty|duke|dew|tube|d\.?)\b/i;
-
-    async function sendAnim(cmd, badgeLabel = null) {
-      reactionBadge.textContent = badgeLabel || `Expression: ${cmd}`;
-      if (!rxChar) return;
-      try {
-        await rxChar.writeValueWithoutResponse(encoder.encode(cmd));
-      } catch (e) {
-        console.warn("BLE write error:", e);
-      }
-    }
-
-    function extractAfterTrigger(text) {
-      const match = text.match(TRIGGER_REGEX);
-      if (!match) return { triggered: false, remainder: text };
-      const idx = match.index + match[0].length;
-      const remainder = text.slice(idx).replace(/^[,.\s?!:-]+/, "").trim();
-      return { triggered: true, remainder };
-    }
-
-    function pickAnimationForSpeech(rawTranscript) {
-      const t = rawTranscript.toLowerCase().trim();
-
-      // Explicit emotion / vibe triggers
-      if (/\b(cry|crying|sobbing|bawl|tears)\b/.test(t)) return "CRY";
-      if (/\b(sad|lonely|depressed|miss you|heartbroken|unhappy|down)\b/.test(t)) return "SAD";
-      if (/\b(angry|mad|furious|pissed|annoyed|rage|grr)\b/.test(t)) return "ANGRY";
-      if (/\b(laugh|funny|hilarious|haha|lol|joke|lmao)\b/.test(t)) return "LAUGH";
-      if (/\b(wink|secret|flirt|smooth)\b/.test(t)) return "WINK";
-      if (/\b(sus|suspicious|doubt|lying|cap|liar|sketchy|really\?)\b/.test(t)) return "SUS";
-      if (/\b(sleepy|tired|exhausted|sleep|nap|bed|yawn)\b/.test(t)) return "SLEEPY";
-      if (/\b(dizzy|spin|spinning|drunk|woozy|confused head)\b/.test(t)) return "DIZZY";
-      if (/\b(cool|drip|swag|chill|boss|fresh|fire|clean)\b/.test(t)) return "COOL";
-      if (/\b(hyped|excited|party|let's go|lets go|hype|pumped|star)\b/.test(t)) return "HYPED";
-      if (/\b(shy|blush|embarrassed|awkward|nervous|uwu)\b/.test(t)) return "SHY";
-      if (/\b(derp|silly|goofy|dumb|weirdo|crazy face)\b/.test(t)) return "DERP";
-      if (/\b(proud|king|queen|win|winner|best|genius|smart)\b/.test(t)) return "PROUD";
-      if (/\b(glitch|broken|error|bug|matrix|hack|robot|cyber)\b/.test(t)) return "GLITCH";
-
-      // Core conversational triggers
-      if (/\b(hi|hello|hey|yo|sup|morning|evening|what's up|whats up)\b/.test(t)) return "HELLO";
-      if (/\b(love|cute|sweet|awesome|amazing|pretty|nice|heart|like you|friend)\b/.test(t)) return "LOVE";
-      if (/\b(whoa|woah|insane|seriously|no way|omg|shock|wild)\b/.test(t)) return "SHOCK";
-      if (/\b(no|not|bad|hate|wrong|never|scared|upset|don't|dont)\b/.test(t)) return "NO";
-      if (/\b(yes|yeah|yep|sure|good|happy|great|ready|okay|ok|agree|right|true|can you|do you|are you|will you)\b/.test(t)) return "YES";
-      if (/\b(what|why|how|where|when|who|which|explain|tell me)\b/.test(t)) return "CONFUSED";
-
-      return "YES";
-    }
-
-    function startSpeechListener() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        heardTextEl.textContent = "Speech recognition unsupported in this browser — use buttons below.";
-        return;
-      }
-
-      recognition = new SpeechRecognition();
-      recognition.lang = "en-US";
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      recognition.onresult = (event) => {
-        let interim = "";
-        let finalTranscript = "";
-
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const piece = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscript += piece;
-          } else {
-            interim += piece;
-          }
-        }
-
-        const now = performance.now();
-        const needsTrigger = requireTrigger.checked;
-
-        if (interim) {
-          heardTextEl.textContent = `"${interim}..."`;
-          const { triggered, remainder } = extractAfterTrigger(interim);
-
-          if (!needsTrigger || triggered || now < awakeUntil) {
-            if (triggered) awakeUntil = now + 6000;
-            if (!sentThinking) {
-              sentThinking = true;
-              sendAnim("THINK", "Triggered: THINKING...");
-            }
-            if (remainder) {
-              heardTextEl.textContent = `"${interim}..." → "${remainder}"`;
-            }
-          } else {
-            reactionBadge.textContent = 'Ignored (no "Little dude" trigger)';
-          }
-        }
-
-        if (finalTranscript) {
-          const clean = finalTranscript.trim();
-          heardTextEl.textContent = `"${clean}"`;
-          sentThinking = false;
-
-          const { triggered, remainder } = extractAfterTrigger(clean);
-
-          if (needsTrigger && !triggered && now >= awakeUntil) {
-            reactionBadge.textContent = 'Waiting for "Little dude"...';
-            return;
-          }
-
-          if (triggered) {
-            awakeUntil = now + 6000;
-            if (!remainder || remainder.length < 2) {
-              sendAnim("HELLO", 'Wake Word ("Little dude") → HELLO');
-              return;
-            }
-            const anim = pickAnimationForSpeech(remainder);
-            sendAnim(anim, `Wake + Phrase → ${anim}`);
-          } else {
-            const anim = pickAnimationForSpeech(clean);
-            sendAnim(anim, `Response → ${anim}`);
-          }
-        }
-      };
-
-      recognition.onerror = (e) => {
-        console.warn("Speech error:", e.error);
-      };
-
-      recognition.onend = () => {
-        sentThinking = false;
-        if (isConnected) {
-          try { recognition.start(); } catch (e) {}
-        }
-      };
-
-      try { recognition.start(); } catch (e) {}
-    }
-
-    connectBtn.addEventListener("click", async () => {
-      try {
-        statusEl.textContent = "Scanning for Michi...";
-
-        const device = await navigator.bluetooth.requestDevice({
-          filters: [{ services: [SERVICE_UUID] }],
-          optionalServices: [SERVICE_UUID]
-        });
-
-        device.addEventListener("gattserverdisconnected", () => {
-          isConnected = false;
-          rxChar = null;
-          statusEl.textContent = "Disconnected";
-          statusEl.classList.remove("connected");
-          connectBtn.disabled = false;
-          if (recognition) {
-            try { recognition.stop(); } catch (e) {}
-          }
-        });
-
-        const server = await device.gatt.connect();
-        const service = await server.getPrimaryService(SERVICE_UUID);
-        rxChar = await service.getCharacteristic(RX_CHAR_UUID);
-
-        isConnected = true;
-        statusEl.textContent = "Connected — Say 'Little dude'";
-        statusEl.classList.add("connected");
-        connectBtn.disabled = true;
-
-        startSpeechListener();
-      } catch (err) {
-        statusEl.textContent = `Error: ${err.message}`;
-        statusEl.classList.remove("connected");
-      }
+  try {
+    const res = await fetch(AI_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: LELOUCH_SYSTEM_PROMPT,
+        prompt: userPrompt
+      })
     });
-  </script>
-</body>
-</html>
+    const data = await res.json();
+    const raw = typeof data.text === "string" ? data.text : JSON.stringify(data);
+    const cleaned = raw.replace(/```json|```/gi, "").trim();
+    const parsed = JSON.parse(cleaned);
+
+    const chosenAnim = VALID_ANIMS.includes((parsed.anim || "").toUpperCase())
+      ? parsed.anim.toUpperCase()
+      : pickAnimationForSpeech(userPrompt);
+    const spokenLine = (parsed.say || "").trim() || "Order accepted.";
+
+    await sendAnim(chosenAnim, `Lelouch → ${chosenAnim}`);
+    speakLelouch(spokenLine);
+  } catch (err) {
+    console.warn("AI fallback triggered:", err);
+    const fb = localLelouchFallback(userPrompt);
+    await sendAnim(fb.anim, `Fallback → ${fb.anim}`);
+    speakLelouch(fb.say);
+  }
+}
