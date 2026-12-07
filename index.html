@@ -41,6 +41,11 @@
     button.primary:hover {
       background: #6d28d9;
     }
+    button.mic-active {
+      background: #dc2626;
+      border-color: #ef4444;
+      font-weight: 600;
+    }
     .status {
       font-size: 13px;
       color: #a5b4fc;
@@ -78,7 +83,7 @@
   </div>
 
   <div class="prompt-row">
-    <input id="askInput" type="text" placeholder="Ask Little Dude (e.g. Little dude, what do you think?)" />
+    <input id="askInput" type="text" placeholder="Speak or type to Little Dude..." />
     <button id="askBtn" type="button" class="primary">Ask</button>
   </div>
 
@@ -113,6 +118,8 @@ Return ONLY valid JSON with exact keys:
 
     let rxChar = null;
     let currentAudio = null;
+    let isSpeaking = false;
+    let micEnabled = false;
 
     const statusEl = document.getElementById("status");
     const connectBtn = document.getElementById("connectBtn");
@@ -158,8 +165,27 @@ Return ONLY valid JSON with exact keys:
       }
     }
 
+    function beginSpeaking() {
+      isSpeaking = true;
+      if (recognition && micEnabled) {
+        try { recognition.stop(); } catch (_) {}
+      }
+    }
+
+    function finishSpeaking() {
+      isSpeaking = false;
+      if (recognition && micEnabled) {
+        setTimeout(() => {
+          if (micEnabled && !isSpeaking) {
+            try { recognition.start(); } catch (_) {}
+          }
+        }, 250);
+      }
+    }
+
     async function speakAdachi(text) {
       if (!text) return;
+      beginSpeaking();
 
       try {
         const res = await fetch(TTS_ENDPOINT, {
@@ -175,7 +201,14 @@ Return ONLY valid JSON with exact keys:
             currentAudio.pause();
           }
           currentAudio = new Audio(url);
-          currentAudio.onended = () => URL.revokeObjectURL(url);
+          currentAudio.onended = () => {
+            URL.revokeObjectURL(url);
+            finishSpeaking();
+          };
+          currentAudio.onerror = () => {
+            URL.revokeObjectURL(url);
+            finishSpeaking();
+          };
           await currentAudio.play();
           return;
         }
@@ -188,7 +221,11 @@ Return ONLY valid JSON with exact keys:
         const utter = new SpeechSynthesisUtterance(text);
         utter.rate = 1.02;
         utter.pitch = 0.96;
+        utter.onend = () => finishSpeaking();
+        utter.onerror = () => finishSpeaking();
         window.speechSynthesis.speak(utter);
+      } else {
+        finishSpeaking();
       }
     }
 
@@ -216,7 +253,7 @@ Return ONLY valid JSON with exact keys:
       if (!AI_ENDPOINT) {
         const fb = localAdachiFallback(userPrompt);
         await sendAnim(fb.anim, `Adachi -> ${fb.anim}: "${fb.say}"`);
-        speakAdachi(fb.say);
+        await speakAdachi(fb.say);
         return;
       }
 
@@ -240,12 +277,12 @@ Return ONLY valid JSON with exact keys:
         const spokenLine = (parsed.say || "").trim() || "Yeah, yeah, whatever you say.";
 
         await sendAnim(chosenAnim, `Adachi -> ${chosenAnim}: "${spokenLine}"`);
-        speakAdachi(spokenLine);
+        await speakAdachi(spokenLine);
       } catch (err) {
         console.warn("AI fallback triggered:", err);
         const fb = localAdachiFallback(userPrompt);
         await sendAnim(fb.anim, `Fallback -> ${fb.anim}: "${fb.say}"`);
-        speakAdachi(fb.say);
+        await speakAdachi(fb.say);
       }
     }
 
@@ -290,37 +327,74 @@ Return ONLY valid JSON with exact keys:
       animGrid.appendChild(btn);
     });
 
-    // Optional Web Speech Recognition with "little dude" wake word
+    // Mic toggle acts as the wake action: any finalized speech while Mic is On is sent directly
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
-    let listening = false;
-    const wakeRegex = /\b(little|lil|liddle)\s+(dude|dood|doot|duud|duty|duke|dew|tube|d)\b/i;
 
     if (SpeechRec) {
       recognition = new SpeechRec();
       recognition.continuous = true;
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       recognition.lang = "en-US";
 
+      recognition.onstart = () => {
+        micBtn.textContent = "Mic: On (Listening)";
+        micBtn.classList.add("mic-active");
+      };
+
       recognition.onresult = (event) => {
-        const last = event.results[event.results.length - 1];
-        if (!last || !last.isFinal) return;
-        const transcript = last[0].transcript.trim();
-        if (wakeRegex.test(transcript)) {
-          askInput.value = transcript;
+        if (isSpeaking) return;
+        const result = event.results[event.results.length - 1];
+        if (!result) return;
+
+        const transcript = result[0].transcript.trim();
+        if (!transcript) return;
+
+        askInput.value = transcript;
+
+        if (result.isFinal) {
           askLittleDudeAdachi(transcript);
         }
       };
 
-      micBtn.addEventListener("click", () => {
-        if (!listening) {
-          recognition.start();
-          listening = true;
-          micBtn.textContent = "Mic: On";
-        } else {
-          recognition.stop();
-          listening = false;
+      recognition.onerror = (event) => {
+        if (event.error === "no-speech" || event.error === "aborted") return;
+        setStatus(`Mic error: ${event.error}`);
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          micEnabled = false;
           micBtn.textContent = "Mic: Off";
+          micBtn.classList.remove("mic-active");
+        }
+      };
+
+      recognition.onend = () => {
+        if (micEnabled && !isSpeaking) {
+          setTimeout(() => {
+            if (micEnabled && !isSpeaking) {
+              try { recognition.start(); } catch (_) {}
+            }
+          }, 200);
+        } else if (!micEnabled) {
+          micBtn.textContent = "Mic: Off";
+          micBtn.classList.remove("mic-active");
+        }
+      };
+
+      micBtn.addEventListener("click", () => {
+        if (!micEnabled) {
+          micEnabled = true;
+          try {
+            recognition.start();
+            setStatus("Listening... speak now.");
+          } catch (err) {
+            setStatus(`Mic start error: ${err.message}`);
+          }
+        } else {
+          micEnabled = false;
+          micBtn.textContent = "Mic: Off";
+          micBtn.classList.remove("mic-active");
+          try { recognition.stop(); } catch (_) {}
+          setStatus("Mic turned off.");
         }
       });
     } else {
