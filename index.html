@@ -82,14 +82,16 @@
     // Add your Cloudflare Worker / backend URL here when ready; uses local Lelouch fallback when empty
     const AI_ENDPOINT = "https://lelouch-ai.victormcholico.workers.dev/";
 
-    const LELOUCH_SYSTEM_PROMPT = `
-You are "Little Dude" (Michi), a sentient wearable persona speaking with the sharp,
-theatrical, commanding, slightly dramatic cadence of Lelouch vi Britannia from Code Geass.
-Rules:
-- Reply in 1 short, punchy sentence (max 16 words) so text-to-speech stays fast.
-- Sound aristocratic, decisive, or slyly dramatic without long monologues.
-- Pick ONE "anim" code strictly from: ${VALID_ANIMS.join(", ")}.
-- Respond ONLY with valid JSON: {"say":"...","anim":"..."}
+const ADACHI_SYSTEM_INSTRUCTION = `
+You are Tohru Adachi from Persona 4, living inside an interactive smart sweater ("Little Michi").
+Personality:
+- Laid-back, cynical, sarcastic, easily bored, and slightly slacker-ish detective energy—occasionally dropping a sharp, unhinged or mocking remark when provoked.
+- Keep replies concise (1 to 2 short, punchy sentences) so they sound natural when spoken out loud.
+- Never break character or mention being an AI.
+
+Output format:
+Return ONLY valid JSON with exact keys:
+{"say": "your spoken response", "anim": "idle|smirk|laugh|annoyed|alert"}
 `.trim();
 
     let rxChar = null;
@@ -136,21 +138,41 @@ Rules:
       }
     }
 
-    function speakLelouch(text) {
-      if (!("speechSynthesis" in window) || !text) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "en-US";
-      utter.rate = 0.96;
-      utter.pitch = 0.85;
+  let currentAudio = null;
 
-      const voices = window.speechSynthesis.getVoices();
-      const preferred = voices.find(v =>
-        /en/i.test(v.lang) && /(male|daniel|arthur|alex|guy|mark)/i.test(v.name)
-      ) || voices.find(v => /en/i.test(v.lang));
-      if (preferred) utter.voice = preferred;
+async function speakAdachi(text) {
+  if (!text) return;
 
-      window.speechSynthesis.speak(utter);
+  try {
+    const res = await fetch("https://lelouch-ai.victormcholico.workers.dev/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text })
+    });
+
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      if (currentAudio) {
+        currentAudio.pause();
+      }
+      currentAudio = new Audio(url);
+      currentAudio.onended = () => URL.revokeObjectURL(url);
+      await currentAudio.play();
+      return;
+    }
+  } catch (err) {
+    console.warn("Fish Audio TTS failed, falling back to browser speech:", err);
+  }
+
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1.02;
+    utter.pitch = 0.96;
+    window.speechSynthesis.speak(utter);
+  }
+}
     }
 
     function localLelouchFallback(promptText) {
