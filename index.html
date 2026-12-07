@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Michi Sweater — Question Responder</title>
+  <title>Michi Sweater — "Little Dude" Responder</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -50,13 +50,22 @@
     }
     button:disabled { background: #374151; color: #9ca3af; }
 
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+
     .transcript-box {
-      margin: 16px 0 12px;
+      margin: 14px 0 12px;
       background: #0b0d12;
       border: 1px solid #252c3a;
       border-radius: 12px;
       padding: 12px;
-      min-height: 62px;
+      min-height: 70px;
       text-align: left;
     }
     .label-tiny {
@@ -83,7 +92,7 @@
     }
 
     .grid-label {
-      margin: 16px 0 8px;
+      margin: 14px 0 8px;
       font-size: 0.8rem;
       color: #94a3b8;
       text-align: left;
@@ -106,15 +115,20 @@
 </head>
 <body>
   <div class="card">
-    <h1>Michi Question Responder</h1>
+    <h1>"Little Dude" Responder</h1>
     <div id="status">Disconnected</div>
 
     <button id="connectBtn">Connect Sweater</button>
 
+    <div class="toggle-row">
+      <span>Require "Little Dude" Wake Word</span>
+      <input type="checkbox" id="requireTrigger" checked />
+    </div>
+
     <div class="transcript-box">
-      <div class="label-tiny">Heard Speech / Question</div>
-      <div id="heardText">Tap Connect and ask Michi a question...</div>
-      <div id="reactionBadge">Animation: IDLE</div>
+      <div class="label-tiny">Speech & Trigger Status</div>
+      <div id="heardText">Say "Little dude..." to wake him up!</div>
+      <div id="reactionBadge">Status: WAITING FOR "LITTLE DUDE"</div>
     </div>
 
     <div class="grid-label">Manual Animation Triggers</div>
@@ -134,19 +148,24 @@
     const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
     const RX_CHAR_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 
-    const connectBtn    = document.getElementById("connectBtn");
-    const statusEl      = document.getElementById("status");
-    const heardTextEl   = document.getElementById("heardText");
-    const reactionBadge = document.getElementById("reactionBadge");
+    const connectBtn     = document.getElementById("connectBtn");
+    const statusEl       = document.getElementById("status");
+    const heardTextEl    = document.getElementById("heardText");
+    const reactionBadge  = document.getElementById("reactionBadge");
+    const requireTrigger = document.getElementById("requireTrigger");
 
     let rxChar = null;
     let recognition = null;
     let isConnected = false;
     let sentThinking = false;
+    let awakeUntil = 0; // Keeps him awake for short follow-ups (6 seconds)
     const encoder = new TextEncoder();
 
-    async function sendAnim(cmd) {
-      reactionBadge.textContent = `Animation: ${cmd}`;
+    // Matches "little dude" plus common speech-to-text variations
+    const TRIGGER_REGEX = /\b(little|lil|lil'|liddle)\s+(dude|dood|doot|duud|duty|duke|dew|tube|d\.?)\b/i;
+
+    async function sendAnim(cmd, badgeLabel = null) {
+      reactionBadge.textContent = badgeLabel || `Animation: ${cmd}`;
       if (!rxChar) return;
       try {
         await rxChar.writeValueWithoutResponse(encoder.encode(cmd));
@@ -155,20 +174,27 @@
       }
     }
 
-    // Decide which animation Michi performs based on the spoken phrase/question
+    function extractAfterTrigger(text) {
+      const match = text.match(TRIGGER_REGEX);
+      if (!match) return { triggered: false, remainder: text };
+      const idx = match.index + match[0].length;
+      const remainder = text.slice(idx).replace(/^[,.\s?!:-]+/, "").trim();
+      return { triggered: true, remainder };
+    }
+
     function pickAnimationForSpeech(rawTranscript) {
       const t = rawTranscript.toLowerCase().trim();
 
       // Greetings
-      if (/\b(hi|hello|hey|yo|sup|michi|morning|evening)\b/.test(t)) {
+      if (/\b(hi|hello|hey|yo|sup|morning|evening|what's up|whats up)\b/.test(t)) {
         return "HELLO";
       }
       // Affection / Compliments
-      if (/\b(love|cute|sweet|awesome|cool|amazing|pretty|nice|heart|like you|friend)\b/.test(t)) {
+      if (/\b(love|cute|sweet|awesome|cool|amazing|pretty|nice|heart|like you|friend|best)\b/.test(t)) {
         return "LOVE";
       }
       // Shock / Surprise
-      if (/\b(whoa|woah|crazy|insane|really|seriously|no way|omg|wtf|shock)\b/.test(t)) {
+      if (/\b(whoa|woah|crazy|insane|really|seriously|no way|omg|shock|wild)\b/.test(t)) {
         return "SHOCK";
       }
       // Negative / Sad / Disagreement questions
@@ -179,12 +205,11 @@
       if (/\b(yes|yeah|yep|sure|good|happy|great|ready|okay|ok|agree|right|true|can you|do you|are you|will you)\b/.test(t)) {
         return "YES";
       }
-      // Open-ended questions ("what", "why", "how", "where", "when", "who")
+      // Open-ended questions
       if (/\b(what|why|how|where|when|who|which|explain|tell me)\b/.test(t)) {
         return "CONFUSED";
       }
 
-      // Default expressive response
       return "YES";
     }
 
@@ -213,21 +238,53 @@
           }
         }
 
-        // While user is mid-sentence, trigger THINK animation once
-        if (interim && !sentThinking) {
-          sentThinking = true;
+        const now = performance.now();
+        const needsTrigger = requireTrigger.checked;
+
+        if (interim) {
           heardTextEl.textContent = `"${interim}..."`;
-          sendAnim("THINK");
-        } else if (interim) {
-          heardTextEl.textContent = `"${interim}..."`;
+          const { triggered, remainder } = extractAfterTrigger(interim);
+
+          if (!needsTrigger || triggered || now < awakeUntil) {
+            if (triggered) awakeUntil = now + 6000;
+            if (!sentThinking) {
+              sentThinking = true;
+              sendAnim("THINK", "Triggered: THINKING...");
+            }
+            if (remainder) {
+              heardTextEl.textContent = `"${interim}..." → Question: "${remainder}"`;
+            }
+          } else {
+            reactionBadge.textContent = 'Ignored (no "Little dude" trigger)';
+          }
         }
 
-        // Once sentence finishes, trigger the matching emotional/answer animation!
         if (finalTranscript) {
+          const clean = finalTranscript.trim();
+          heardTextEl.textContent = `"${clean}"`;
           sentThinking = false;
-          heardTextEl.textContent = `"${finalTranscript.trim()}"`;
-          const anim = pickAnimationForSpeech(finalTranscript);
-          sendAnim(anim);
+
+          const { triggered, remainder } = extractAfterTrigger(clean);
+
+          if (needsTrigger && !triggered && now >= awakeUntil) {
+            reactionBadge.textContent = 'Waiting for "Little dude"...';
+            return;
+          }
+
+          if (triggered) {
+            awakeUntil = now + 6000;
+            // Said "Little dude" by itself without a follow-up question -> greet!
+            if (!remainder || remainder.length < 2) {
+              sendAnim("HELLO", 'Wake Word ("Little dude") → HELLO');
+              return;
+            }
+            const anim = pickAnimationForSpeech(remainder);
+            sendAnim(anim, `Wake + Question → ${anim}`);
+          } else {
+            // Follow-up speech within 6s window or Always-Listen mode
+            const anim = pickAnimationForSpeech(clean);
+            sendAnim(anim, `Response → ${anim}`);
+          }
         }
       };
 
@@ -235,7 +292,6 @@
         console.warn("Speech error:", e.error);
       };
 
-      // Auto-restart speech recognition whenever Chrome pauses after a phrase
       recognition.onend = () => {
         sentThinking = false;
         if (isConnected) {
@@ -250,7 +306,7 @@
       try {
         statusEl.textContent = "Scanning for Michi...";
 
-const device = await navigator.bluetooth.requestDevice({
+        const device = await navigator.bluetooth.requestDevice({
           filters: [{ services: [SERVICE_UUID] }],
           optionalServices: [SERVICE_UUID]
         });
@@ -271,7 +327,7 @@ const device = await navigator.bluetooth.requestDevice({
         rxChar = await service.getCharacteristic(RX_CHAR_UUID);
 
         isConnected = true;
-        statusEl.textContent = "Connected — Listening for Questions";
+        statusEl.textContent = "Connected — Say 'Little dude'";
         statusEl.classList.add("connected");
         connectBtn.disabled = true;
 
