@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Michi Sweater — Spatial Eye Tracker</title>
+  <title>Michi Sweater — Question Responder</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -15,16 +15,16 @@
       justify-content: center;
       min-height: 100vh;
       margin: 0;
-      padding: 18px;
+      padding: 16px;
       box-sizing: border-box;
     }
     .card {
       background: #171b24;
       border: 1px solid #283040;
       border-radius: 18px;
-      padding: 22px;
+      padding: 20px;
       width: 100%;
-      max-width: 390px;
+      max-width: 400px;
       text-align: center;
     }
     h1 { font-size: 1.2rem; margin: 0 0 8px; }
@@ -37,14 +37,10 @@
       margin-bottom: 14px;
     }
     #status.connected { background: #14532d; color: #86efac; }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-    }
     button {
-      flex: 1;
-      padding: 13px 10px;
-      font-size: 0.95rem;
+      width: 100%;
+      padding: 13px;
+      font-size: 0.98rem;
       font-weight: 600;
       border: none;
       border-radius: 12px;
@@ -52,108 +48,85 @@
       color: white;
       cursor: pointer;
     }
-    button.secondary {
-      background: #283040;
-      color: #e2e8f0;
-      flex: 0.85;
-    }
     button:disabled { background: #374151; color: #9ca3af; }
 
-    /* Live Eye Gaze Preview Pad */
-    .gaze-box {
-      margin: 16px auto 12px;
-      width: 180px;
-      height: 90px;
-      background: #07090d;
-      border: 2px solid #283040;
+    .transcript-box {
+      margin: 16px 0 12px;
+      background: #0b0d12;
+      border: 1px solid #252c3a;
       border-radius: 12px;
-      position: relative;
-      overflow: hidden;
+      padding: 12px;
+      min-height: 62px;
+      text-align: left;
     }
-    .preview-eyes {
-      position: absolute;
-      display: flex;
-      gap: 12px;
-      transition: transform 0.06s linear;
+    .label-tiny {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      margin-bottom: 4px;
     }
-    .p-eye {
-      width: 34px;
-      height: 28px;
-      background: #38bdf8;
-      border-radius: 7px;
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    #heardText {
+      font-size: 0.95rem;
+      color: #e2e8f0;
+      word-wrap: break-word;
+    }
+    #reactionBadge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      background: #1e293b;
+      color: #38bdf8;
     }
 
-    .meter-wrap {
-      margin: 12px 0 8px;
-      background: #0d0f13;
-      border-radius: 8px;
-      height: 14px;
-      overflow: hidden;
-    }
-    #meter {
-      height: 100%;
-      width: 0%;
-      background: #22d3ee;
-      transition: width 0.06s linear, background-color 0.15s;
-    }
-    .readout {
-      font-family: monospace;
-      font-size: 0.83rem;
+    .grid-label {
+      margin: 16px 0 8px;
+      font-size: 0.8rem;
       color: #94a3b8;
-      margin-bottom: 10px;
-    }
-    .slider-row {
-      margin-top: 12px;
       text-align: left;
-      font-size: 0.84rem;
-      color: #cbd5e1;
     }
-    input[type="range"] { width: 100%; margin-top: 4px; }
-    .toggle-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 14px;
+    .pad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .pad-btn {
+      padding: 11px 6px;
       font-size: 0.85rem;
-      color: #cbd5e1;
+      background: #232936;
+      border: 1px solid #323b4d;
+      border-radius: 10px;
+      color: #f1f5f9;
     }
+    .pad-btn:active { background: #3b82f6; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Michi Spatial Eye Tracker</h1>
+    <h1>Michi Question Responder</h1>
     <div id="status">Disconnected</div>
 
-    <div class="btn-row">
-      <button id="connectBtn">Connect Sweater</button>
-      <button id="calBtn" class="secondary">Calibrate Room</button>
+    <button id="connectBtn">Connect Sweater</button>
+
+    <div class="transcript-box">
+      <div class="label-tiny">Heard Speech / Question</div>
+      <div id="heardText">Tap Connect and ask Michi a question...</div>
+      <div id="reactionBadge">Animation: IDLE</div>
     </div>
 
-    <!-- Live Mirror of OLED Eyes -->
-    <div class="gaze-box">
-      <div class="preview-eyes" id="previewEyes" style="left: 50px; top: 31px;">
-        <div class="p-eye"></div>
-        <div class="p-eye"></div>
-      </div>
-    </div>
-
-    <div class="meter-wrap"><div id="meter"></div></div>
-    <div class="readout" id="readout">Tier: 0 (Idle) | X: 0.00 | Y: 0.00</div>
-
-    <div class="slider-row">
-      <label for="gain">Voice Responsiveness: <span id="gainVal">2.2x</span></label>
-      <input type="range" id="gain" min="0.5" max="5.0" step="0.1" value="2.2" />
-    </div>
-
-    <div class="slider-row">
-      <label for="selfThresh">"Look Up at Me" Threshold: <span id="selfVal">0.12</span></label>
-      <input type="range" id="selfThresh" min="0.03" max="0.35" step="0.01" value="0.12" />
-    </div>
-
-    <div class="toggle-row">
-      <span>Invert Left / Right Direction</span>
-      <input type="checkbox" id="invertLR" />
+    <div class="grid-label">Manual Animation Triggers</div>
+    <div class="pad-grid">
+      <button class="pad-btn" onclick="sendAnim('HELLO')">👋 Hello</button>
+      <button class="pad-btn" onclick="sendAnim('THINK')">🤔 Think</button>
+      <button class="pad-btn" onclick="sendAnim('YES')">😊 Yes</button>
+      <button class="pad-btn" onclick="sendAnim('NO')">🙅 No</button>
+      <button class="pad-btn" onclick="sendAnim('LOVE')">💖 Love</button>
+      <button class="pad-btn" onclick="sendAnim('SHOCK')">😲 Shock</button>
+      <button class="pad-btn" onclick="sendAnim('CONFUSED')">❓ Confused</button>
+      <button class="pad-btn" onclick="sendAnim('IDLE')">😌 Idle</button>
     </div>
   </div>
 
@@ -161,192 +134,148 @@
     const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
     const RX_CHAR_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 
-    const connectBtn  = document.getElementById("connectBtn");
-    const calBtn      = document.getElementById("calBtn");
-    const statusEl    = document.getElementById("status");
-    const meterEl     = document.getElementById("meter");
-    const readoutEl   = document.getElementById("readout");
-    const gainSlider  = document.getElementById("gain");
-    const gainValEl   = document.getElementById("gainVal");
-    const selfSlider  = document.getElementById("selfThresh");
-    const selfValEl   = document.getElementById("selfVal");
-    const invertLR    = document.getElementById("invertLR");
-    const previewEyes = document.getElementById("previewEyes");
+    const connectBtn    = document.getElementById("connectBtn");
+    const statusEl      = document.getElementById("status");
+    const heardTextEl   = document.getElementById("heardText");
+    const reactionBadge = document.getElementById("reactionBadge");
 
     let rxChar = null;
-    let loopTimer = null;
-    let smoothedVoice = 0;
-    let noiseFloor = 0.008;
-    let rawAmbient = 0.008;
-    let lookX = 0;
-    let lookY = 0;
-    let writing = false;
-    let stereoAvailable = false;
+    let recognition = null;
+    let isConnected = false;
+    let sentThinking = false;
+    const encoder = new TextEncoder();
 
-    const TIER_NAMES  = ["Idle", "Calm", "Engaged", "Intense"];
-    const TIER_COLORS = ["#22d3ee", "#10b981", "#f59e0b", "#ef4444"];
+    async function sendAnim(cmd) {
+      reactionBadge.textContent = `Animation: ${cmd}`;
+      if (!rxChar) return;
+      try {
+        await rxChar.writeValueWithoutResponse(encoder.encode(cmd));
+      } catch (e) {
+        console.warn("BLE write error:", e);
+      }
+    }
 
-    gainSlider.addEventListener("input", () => {
-      gainValEl.textContent = `${parseFloat(gainSlider.value).toFixed(1)}x`;
-    });
-    selfSlider.addEventListener("input", () => {
-      selfValEl.textContent = parseFloat(selfSlider.value).toFixed(2);
-    });
+    // Decide which animation Michi performs based on the spoken phrase/question
+    function pickAnimationForSpeech(rawTranscript) {
+      const t = rawTranscript.toLowerCase().trim();
 
-    // Snap ambient noise floor to current room background level
-    calBtn.addEventListener("click", () => {
-      noiseFloor = rawAmbient * 1.15;
-      smoothedVoice = 0;
-      calBtn.textContent = "Calibrated!";
-      setTimeout(() => { calBtn.textContent = "Calibrate Room"; }, 1000);
-    });
+      // Greetings
+      if (/\b(hi|hello|hey|yo|sup|michi|morning|evening)\b/.test(t)) {
+        return "HELLO";
+      }
+      // Affection / Compliments
+      if (/\b(love|cute|sweet|awesome|cool|amazing|pretty|nice|heart|like you|friend)\b/.test(t)) {
+        return "LOVE";
+      }
+      // Shock / Surprise
+      if (/\b(whoa|woah|crazy|insane|really|seriously|no way|omg|wtf|shock)\b/.test(t)) {
+        return "SHOCK";
+      }
+      // Negative / Sad / Disagreement questions
+      if (/\b(no|not|bad|sad|hate|angry|mad|stressed|tired|hurt|wrong|never|scared|upset)\b/.test(t)) {
+        return "NO";
+      }
+      // Positive / Agreement / Yes-or-no questions
+      if (/\b(yes|yeah|yep|sure|good|happy|great|ready|okay|ok|agree|right|true|can you|do you|are you|will you)\b/.test(t)) {
+        return "YES";
+      }
+      // Open-ended questions ("what", "why", "how", "where", "when", "who")
+      if (/\b(what|why|how|where|when|who|which|explain|tell me)\b/.test(t)) {
+        return "CONFUSED";
+      }
 
-    function classifyTier(netVoice) {
-      if (netVoice < 0.012) return 0; // Idle / Silent
-      if (netVoice < 0.042) return 1; // Calm / Soothing
-      if (netVoice < 0.110) return 2; // Engaged / Expressive
-      return 3;                       // Intense / High Tone
+      // Default expressive response
+      return "YES";
+    }
+
+    function startSpeechListener() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        heardTextEl.textContent = "Speech recognition unsupported in this browser — use manual buttons below.";
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onresult = (event) => {
+        let interim = "";
+        let finalTranscript = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += piece;
+          } else {
+            interim += piece;
+          }
+        }
+
+        // While user is mid-sentence, trigger THINK animation once
+        if (interim && !sentThinking) {
+          sentThinking = true;
+          heardTextEl.textContent = `"${interim}..."`;
+          sendAnim("THINK");
+        } else if (interim) {
+          heardTextEl.textContent = `"${interim}..."`;
+        }
+
+        // Once sentence finishes, trigger the matching emotional/answer animation!
+        if (finalTranscript) {
+          sentThinking = false;
+          heardTextEl.textContent = `"${finalTranscript.trim()}"`;
+          const anim = pickAnimationForSpeech(finalTranscript);
+          sendAnim(anim);
+        }
+      };
+
+      recognition.onerror = (e) => {
+        console.warn("Speech error:", e.error);
+      };
+
+      // Auto-restart speech recognition whenever Chrome pauses after a phrase
+      recognition.onend = () => {
+        sentThinking = false;
+        if (isConnected) {
+          try { recognition.start(); } catch (e) {}
+        }
+      };
+
+      try { recognition.start(); } catch (e) {}
     }
 
     connectBtn.addEventListener("click", async () => {
       try {
-        statusEl.textContent = "Requesting Mic & BLE...";
+        statusEl.textContent = "Scanning for Michi...";
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            channelCount: { ideal: 2 },
-            echoCancellation: false,
-            noiseSuppression: false,
-            autoGainControl: false
-          },
-          video: false
-        });
-
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const source = audioCtx.createMediaStreamSource(stream);
-        stereoAvailable = (source.channelCount || 1) >= 2;
-
-        const splitter = audioCtx.createChannelSplitter(2);
-        const analyserL = audioCtx.createAnalyser();
-        const analyserR = audioCtx.createAnalyser();
-        analyserL.fftSize = 512;
-        analyserR.fftSize = 512;
-
-        source.connect(splitter);
-        splitter.connect(analyserL, 0);
-        splitter.connect(analyserR, stereoAvailable ? 1 : 0);
-
-        const dataL = new Float32Array(analyserL.fftSize);
-        const dataR = new Float32Array(analyserR.fftSize);
-
-        // Filter strictly for "Michi" so dorm devices are hidden
         const device = await navigator.bluetooth.requestDevice({
           filters: [{ namePrefix: "Michi" }],
           optionalServices: [SERVICE_UUID]
         });
 
         device.addEventListener("gattserverdisconnected", () => {
+          isConnected = false;
+          rxChar = null;
           statusEl.textContent = "Disconnected";
           statusEl.classList.remove("connected");
           connectBtn.disabled = false;
-          rxChar = null;
-          writing = false;
-          if (loopTimer) clearInterval(loopTimer);
+          if (recognition) {
+            try { recognition.stop(); } catch (e) {}
+          }
         });
 
         const server = await device.gatt.connect();
         const service = await server.getPrimaryService(SERVICE_UUID);
         rxChar = await service.getCharacteristic(RX_CHAR_UUID);
 
-        statusEl.textContent = stereoAvailable
-          ? "Connected (Stereo Tracking)"
-          : "Connected (Mono Tracking)";
+        isConnected = true;
+        statusEl.textContent = "Connected — Listening for Questions";
         statusEl.classList.add("connected");
         connectBtn.disabled = true;
 
-        const encoder = new TextEncoder();
-        let monoWanderTarget = 0;
-        let lastWanderTime = 0;
-
-        if (loopTimer) clearInterval(loopTimer);
-        loopTimer = setInterval(async () => {
-          if (!rxChar || writing) return;
-
-          analyserL.getFloatTimeDomainData(dataL);
-          analyserR.getFloatTimeDomainData(dataR);
-
-          let sumL = 0, sumR = 0;
-          for (let i = 0; i < dataL.length; i++) {
-            sumL += dataL[i] * dataL[i];
-            sumR += dataR[i] * dataR[i];
-          }
-
-          const rmsL = Math.sqrt(sumL / dataL.length);
-          const rmsR = Math.sqrt(sumR / dataR.length);
-          rawAmbient = (rmsL + rmsR) * 0.5;
-
-          // Slowly adapt noise floor downward if room gets quieter
-          if (rawAmbient < noiseFloor) {
-            noiseFloor = noiseFloor * 0.92 + rawAmbient * 0.08;
-          } else {
-            // Very slow upward drift so steady hum fades out
-            noiseFloor = noiseFloor * 0.995 + rawAmbient * 0.005;
-          }
-
-          // Subtract room noise floor & apply responsiveness gain
-          const gain = parseFloat(gainSlider.value);
-          const netVoice = Math.max(0, rawAmbient - noiseFloor) * gain;
-
-          // Fast attack (0.55) so eyes snap quickly when someone starts speaking
-          smoothedVoice = smoothedVoice * 0.45 + netVoice * 0.55;
-
-          const tier = classifyTier(smoothedVoice);
-          const selfThreshold = parseFloat(selfSlider.value);
-
-          // 1. Vertical Gaze (lookY): Close wearer voice -> Look UP (-1.0)
-          if (smoothedVoice >= selfThreshold) {
-            lookY = -1.0;
-            lookX = lookX * 0.6;
-          } else if (tier > 0) {
-            lookY = 0.0;
-
-            if (stereoAvailable && (rmsL + rmsR) > 0.001) {
-              let balance = ((rmsR - rmsL) / (rmsR + rmsL)) * 4.5;
-              balance = Math.max(-1.0, Math.min(1.0, balance));
-              if (invertLR.checked) balance = -balance;
-              lookX = lookX * 0.45 + balance * 0.55;
-            } else {
-              const now = performance.now();
-              if (now - lastWanderTime > 1000) {
-                monoWanderTarget = (Math.random() * 1.8) - 0.9;
-                lastWanderTime = now;
-              }
-              lookX = lookX * 0.65 + monoWanderTarget * 0.35;
-            }
-          } else {
-            lookX *= 0.85;
-            lookY *= 0.85;
-          }
-
-          const outX = parseFloat(lookX.toFixed(2));
-          const outY = parseFloat(lookY.toFixed(2));
-
-          // Update phone UI meter & live preview eyes
-          meterEl.style.width = `${Math.min(100, smoothedVoice * 550)}%`;
-          meterEl.style.backgroundColor = TIER_COLORS[tier];
-          previewEyes.style.transform = `translate(${outX * 26}px, ${outY * 18}px)`;
-          readoutEl.textContent = `Tier: ${tier} (${TIER_NAMES[tier]}) | X: ${outX >= 0 ? "+" : ""}${outX.toFixed(2)} | Y: ${outY >= 0 ? "+" : ""}${outY.toFixed(2)}`;
-
-          try {
-            writing = true;
-            await rxChar.writeValueWithoutResponse(encoder.encode(`${tier},${outX},${outY}`));
-          } catch (e) {
-            console.warn("BLE skip:", e);
-          } finally {
-            writing = false;
-          }
-        }, 70);
-
+        startSpeechListener();
       } catch (err) {
         statusEl.textContent = `Error: ${err.message}`;
         statusEl.classList.remove("connected");
