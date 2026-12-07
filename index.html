@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Michi Sweater — Live BLE Mic</title>
+  <title>Michi Sweater — Spatial Eye Tracker</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      background: #111318;
+      background: #0e1015;
       color: #f0f3f8;
       display: flex;
       flex-direction: column;
@@ -15,26 +15,26 @@
       justify-content: center;
       min-height: 100vh;
       margin: 0;
-      padding: 20px;
+      padding: 18px;
       box-sizing: border-box;
     }
     .card {
-      background: #1a1e26;
-      border: 1px solid #2b313d;
-      border-radius: 16px;
-      padding: 24px;
+      background: #171b24;
+      border: 1px solid #283040;
+      border-radius: 18px;
+      padding: 22px;
       width: 100%;
-      max-width: 380px;
+      max-width: 390px;
       text-align: center;
     }
-    h1 { font-size: 1.25rem; margin: 0 0 8px; }
+    h1 { font-size: 1.2rem; margin: 0 0 8px; }
     #status {
       display: inline-block;
       padding: 4px 12px;
       border-radius: 999px;
-      font-size: 0.85rem;
-      background: #2b313d;
-      margin-bottom: 20px;
+      font-size: 0.82rem;
+      background: #283040;
+      margin-bottom: 16px;
     }
     #status.connected { background: #14532d; color: #86efac; }
     button {
@@ -49,11 +49,37 @@
       cursor: pointer;
     }
     button:disabled { background: #374151; color: #9ca3af; }
+
+    /* Live Eye Gaze Preview Pad */
+    .gaze-box {
+      margin: 18px auto 12px;
+      width: 180px;
+      height: 90px;
+      background: #07090d;
+      border: 2px solid #283040;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .preview-eyes {
+      position: absolute;
+      display: flex;
+      gap: 12px;
+      transition: transform 0.08s linear;
+    }
+    .p-eye {
+      width: 34px;
+      height: 28px;
+      background: #38bdf8;
+      border-radius: 7px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+
     .meter-wrap {
-      margin: 20px 0 12px;
+      margin: 12px 0 8px;
       background: #0d0f13;
       border-radius: 8px;
-      height: 18px;
+      height: 14px;
       overflow: hidden;
     }
     #meter {
@@ -64,83 +90,135 @@
     }
     .readout {
       font-family: monospace;
-      font-size: 0.9rem;
-      color: #9ca3af;
-      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 12px;
     }
     .slider-row {
-      margin-top: 18px;
+      margin-top: 12px;
       text-align: left;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+    }
+    input[type="range"] { width: 100%; margin-top: 4px; }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
       font-size: 0.85rem;
       color: #cbd5e1;
     }
-    input[type="range"] { width: 100%; margin-top: 6px; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Michi Society Wearable</h1>
+    <h1>Michi Spatial Eye Tracker</h1>
     <div id="status">Disconnected</div>
 
     <button id="connectBtn">Connect to Sweater</button>
 
+    <!-- Live Mirror of OLED Eyes -->
+    <div class="gaze-box">
+      <div class="preview-eyes" id="previewEyes" style="left: 50px; top: 31px;">
+        <div class="p-eye"></div>
+        <div class="p-eye"></div>
+      </div>
+    </div>
+
     <div class="meter-wrap"><div id="meter"></div></div>
-    <div class="readout" id="readout">Tier: 0 (Idle) | Look: 0.00</div>
+    <div class="readout" id="readout">Tier: 0 (Idle) | X: 0.00 | Y: 0.00</div>
 
     <div class="slider-row">
       <label for="gain">Mic Sensitivity: <span id="gainVal">1.5x</span></label>
       <input type="range" id="gain" min="0.5" max="4.0" step="0.1" value="1.5" />
     </div>
+
+    <div class="slider-row">
+      <label for="selfThresh">"Look Up at Me" Voice Threshold: <span id="selfVal">0.11</span></label>
+      <input type="range" id="selfThresh" min="0.04" max="0.30" step="0.01" value="0.11" />
+    </div>
+
+    <div class="toggle-row">
+      <span>Invert Left / Right Direction</span>
+      <input type="checkbox" id="invertLR" />
+    </div>
   </div>
 
   <script>
-    const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-    const RX_CHAR_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+    const SERVICE_UUID = "6e400001-b5a3-f393-e0A9-e50e24dcca9e".toLowerCase();
+    const RX_CHAR_UUID = "6e400002-b5a3-f393-e0A9-e50e24dcca9e".toLowerCase();
 
-    const connectBtn = document.getElementById("connectBtn");
-    const statusEl   = document.getElementById("status");
-    const meterEl    = document.getElementById("meter");
-    const readoutEl  = document.getElementById("readout");
-    const gainSlider = document.getElementById("gain");
-    const gainValEl  = document.getElementById("gainVal");
+    const connectBtn  = document.getElementById("connectBtn");
+    const statusEl    = document.getElementById("status");
+    const meterEl     = document.getElementById("meter");
+    const readoutEl   = document.getElementById("readout");
+    const gainSlider  = document.getElementById("gain");
+    const gainValEl   = document.getElementById("gainVal");
+    const selfSlider  = document.getElementById("selfThresh");
+    const selfValEl   = document.getElementById("selfVal");
+    const invertLR    = document.getElementById("invertLR");
+    const previewEyes = document.getElementById("previewEyes");
 
     let rxChar = null;
     let smoothedRms = 0;
     let lookX = 0;
-    let lastDirShift = 0;
-    let lastTier = -1;
+    let lookY = 0;
     let writing = false;
+    let stereoAvailable = false;
 
-    const TIER_NAMES = ["Idle", "Calm", "Engaged", "Intense"];
+    const TIER_NAMES  = ["Idle", "Calm", "Engaged", "Intense"];
     const TIER_COLORS = ["#22d3ee", "#10b981", "#f59e0b", "#ef4444"];
 
     gainSlider.addEventListener("input", () => {
       gainValEl.textContent = `${parseFloat(gainSlider.value).toFixed(1)}x`;
     });
+    selfSlider.addEventListener("input", () => {
+      selfValEl.textContent = parseFloat(selfSlider.value).toFixed(2);
+    });
 
     function classifyTier(rms) {
       if (rms < 0.015) return 0;
-      if (rms < 0.045) return 1;
-      if (rms < 0.120) return 2;
+      if (rms < 0.048) return 1;
+      if (rms < 0.125) return 2;
       return 3;
     }
 
     connectBtn.addEventListener("click", async () => {
       try {
-        statusEl.textContent = "Requesting Mic & BLE...";
+        statusEl.textContent = "Requesting Stereo Mic & BLE...";
 
-        // 1. Start phone microphone stream
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        // Request 2-channel raw audio (disabling AGC/echoCancellation preserves L/R mic difference)
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: { ideal: 2 },
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          },
+          video: false
+        });
+
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const source = audioCtx.createMediaStreamSource(stream);
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 512;
-        source.connect(analyser);
-        const dataArray = new Float32Array(analyser.fftSize);
+        const channelCount = source.channelCount || 1;
+        stereoAvailable = channelCount >= 2;
 
-        // 2. Connect to ESP32 over Web Bluetooth
+        const splitter = audioCtx.createChannelSplitter(2);
+        const analyserL = audioCtx.createAnalyser();
+        const analyserR = audioCtx.createAnalyser();
+        analyserL.fftSize = 512;
+        analyserR.fftSize = 512;
+
+        source.connect(splitter);
+        splitter.connect(analyserL, 0);
+        splitter.connect(analyserR, stereoAvailable ? 1 : 0);
+
+        const dataL = new Float32Array(analyserL.fftSize);
+        const dataR = new Float32Array(analyserR.fftSize);
+
         const device = await navigator.bluetooth.requestDevice({
-          filters: [{ name: "Michi_Sweater_BLE" }],
+          acceptAllDevices: true,
           optionalServices: [SERVICE_UUID]
         });
 
@@ -155,49 +233,86 @@
         const service = await server.getPrimaryService(SERVICE_UUID);
         rxChar = await service.getCharacteristic(RX_CHAR_UUID);
 
-        statusEl.textContent = "Connected to Sweater";
+        statusEl.textContent = stereoAvailable
+          ? "Connected (Stereo Tracking Active)"
+          : "Connected (Mono Spatial Mode)";
         statusEl.classList.add("connected");
         connectBtn.disabled = true;
 
-        // 3. Stream tier + eye direction ~12 times/sec
         const encoder = new TextEncoder();
+        let monoWanderTarget = 0;
+        let lastWanderTime = 0;
+
         setInterval(async () => {
           if (!rxChar || writing) return;
 
-          analyser.getFloatTimeDomainData(dataArray);
-          let sum = 0;
-          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i] * dataArray[i];
-          const rms = Math.sqrt(sum / dataArray.length) * parseFloat(gainSlider.value);
+          analyserL.getFloatTimeDomainData(dataL);
+          analyserR.getFloatTimeDomainData(dataR);
 
-          smoothedRms = smoothedRms * 0.65 + rms * 0.35;
+          let sumL = 0, sumR = 0;
+          for (let i = 0; i < dataL.length; i++) {
+            sumL += dataL[i] * dataL[i];
+            sumR += dataR[i] * dataR[i];
+          }
+
+          const gain = parseFloat(gainSlider.value);
+          const rmsL = Math.sqrt(sumL / dataL.length) * gain;
+          const rmsR = Math.sqrt(sumR / dataR.length) * gain;
+          const avgRms = (rmsL + rmsR) * 0.5;
+
+          smoothedRms = smoothedRms * 0.60 + avgRms * 0.40;
           const tier = classifyTier(smoothedRms);
+          const selfThreshold = parseFloat(selfSlider.value);
 
-          const now = performance.now();
-          if (tier > 0) {
-            if (tier !== lastTier || now - lastDirShift > 1300) {
-              lookX = parseFloat(((Math.random() * 1.7) - 0.85).toFixed(2));
-              lastDirShift = now;
+          // 1. Determine Vertical Gaze (lookY):
+          // Close-range wearer voice exceeds selfThreshold -> look UP (-1.0) at you!
+          if (smoothedRms >= selfThreshold) {
+            lookY = -1.0;
+            // Center horizontally when looking straight up at the wearer
+            lookX = lookX * 0.65;
+          } else if (tier > 0) {
+            // Someone else nearby is speaking -> level gaze (0.0) & track Left/Right
+            lookY = 0.0;
+
+            if (stereoAvailable && (rmsL + rmsR) > 0.002) {
+              // Normalized stereo balance (-1.0 left to +1.0 right), amplified for crisp movement
+              let balance = ((rmsR - rmsL) / (rmsR + rmsL)) * 3.2;
+              balance = Math.max(-1.0, Math.min(1.0, balance));
+              if (invertLR.checked) balance = -balance;
+              lookX = lookX * 0.55 + balance * 0.45;
+            } else {
+              // Fallback if phone hardware forces mono mic
+              const now = performance.now();
+              if (now - lastWanderTime > 1200) {
+                monoWanderTarget = (Math.random() * 1.7) - 0.85;
+                lastWanderTime = now;
+              }
+              lookX = lookX * 0.75 + monoWanderTarget * 0.25;
             }
           } else {
-            lookX = parseFloat((lookX * 0.85).toFixed(2));
+            // Silent / Idle -> smoothly return to center
+            lookX *= 0.85;
+            lookY *= 0.85;
           }
-          lastTier = tier;
 
-          // Update phone UI meter
+          const outX = parseFloat(lookX.toFixed(2));
+          const outY = parseFloat(lookY.toFixed(2));
+
+          // Update phone UI meter & live preview eyes
           meterEl.style.width = `${Math.min(100, smoothedRms * 500)}%`;
           meterEl.style.backgroundColor = TIER_COLORS[tier];
-          readoutEl.textContent = `Tier: ${tier} (${TIER_NAMES[tier]}) | Look: ${lookX >= 0 ? "+" : ""}${lookX.toFixed(2)}`;
+          previewEyes.style.transform = `translate(${outX * 26}px, ${outY * 18}px)`;
+          readoutEl.textContent = `Tier: ${tier} (${TIER_NAMES[tier]}) | X: ${outX >= 0 ? "+" : ""}${outX.toFixed(2)} | Y: ${outY >= 0 ? "+" : ""}${outY.toFixed(2)}`;
 
-          // Send over BLE without waiting for ACK
           try {
             writing = true;
-            await rxChar.writeValueWithoutResponse(encoder.encode(`${tier},${lookX}`));
+            await rxChar.writeValueWithoutResponse(encoder.encode(`${tier},${outX},${outY}`));
           } catch (e) {
-            console.warn("BLE write skipped:", e);
+            console.warn("BLE skip:", e);
           } finally {
             writing = false;
           }
-        }, 80);
+        }, 75);
 
       } catch (err) {
         statusEl.textContent = `Error: ${err.message}`;
