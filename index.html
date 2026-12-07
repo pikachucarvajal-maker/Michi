@@ -1,13 +1,88 @@
-const VALID_ANIMS = [
-  "IDLE", "HELLO", "THINK", "YES", "NO", "LOVE", "SHOCK", "CONFUSED",
-  "ANGRY", "SAD", "CRY", "LAUGH", "WINK", "SUS", "SLEEPY", "DIZZY",
-  "COOL", "HYPED", "SHY", "DERP", "PROUD", "GLITCH"
-];
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Little Dude (Michi) Controller</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #111318;
+      color: #f3f4f6;
+      margin: 0;
+      padding: 16px;
+    }
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    button, input {
+      font-size: 15px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #2e3440;
+      background: #1d222b;
+      color: #f3f4f6;
+    }
+    button.primary {
+      background: #7c3aed;
+      border-color: #8b5cf6;
+      font-weight: 600;
+    }
+    .status {
+      font-size: 13px;
+      color: #a5b4fc;
+      margin-bottom: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .prompt-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .prompt-row input {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+  <h2>Little Dude — Michi Controller</h2>
 
-// Replace with your worker/proxy URL when ready; falls back cleanly if unreachable
-const AI_ENDPOINT = ""; // e.g. "https://your-worker.workers.dev/michi"
+  <div class="bar">
+    <button id="connectBtn" class="primary">Connect BLE</button>
+    <button id="micBtn">Mic: Off</button>
+  </div>
 
-const LELOUCH_SYSTEM_PROMPT = `
+  <div class="prompt-row">
+    <input id="askInput" type="text" placeholder="Ask Little Dude (e.g. Little dude, what do you think?)" />
+    <button id="askBtn" class="primary">Ask</button>
+  </div>
+
+  <div id="status" class="status">Disconnected</div>
+
+  <div id="animGrid" class="grid"></div>
+
+  <script>
+    const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const RX_CHAR_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+
+    const VALID_ANIMS = [
+      "IDLE", "HELLO", "THINK", "YES", "NO", "LOVE", "SHOCK", "CONFUSED",
+      "ANGRY", "SAD", "CRY", "LAUGH", "WINK", "SUS", "SLEEPY", "DIZZY",
+      "COOL", "HYPED", "SHY", "DERP", "PROUD", "GLITCH"
+    ];
+
+    // Add your Cloudflare Worker / backend URL here when ready; uses local Lelouch fallback when empty
+    const AI_ENDPOINT = "";
+
+    const LELOUCH_SYSTEM_PROMPT = `
 You are "Little Dude" (Michi), a sentient wearable persona speaking with the sharp,
 theatrical, commanding, slightly dramatic cadence of Lelouch vi Britannia from Code Geass.
 Rules:
@@ -17,76 +92,197 @@ Rules:
 - Respond ONLY with valid JSON: {"say":"...","anim":"..."}
 `.trim();
 
-function speakLelouch(text) {
-  if (!("speechSynthesis" in window) || !text) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = "en-US";
-  utter.rate = 0.96;  // Slightly deliberate, measured delivery
-  utter.pitch = 0.85; // Slightly lower register
+    let rxChar = null;
+    const statusEl = document.getElementById("status");
+    const connectBtn = document.getElementById("connectBtn");
+    const askInput = document.getElementById("askInput");
+    const askBtn = document.getElementById("askBtn");
+    const micBtn = document.getElementById("micBtn");
+    const animGrid = document.getElementById("animGrid");
 
-  const voices = window.speechSynthesis.getVoices();
-  const preferred = voices.find(v =>
-    /en/i.test(v.lang) && /(male|daniel|arthur|alex|guy|mark)/i.test(v.name)
-  ) || voices.find(v => /en/i.test(v.lang));
-  if (preferred) utter.voice = preferred;
+    function setStatus(msg) {
+      statusEl.textContent = msg;
+    }
 
-  window.speechSynthesis.speak(utter);
-}
+    function pickAnimationForSpeech(text) {
+      const t = (text || "").toLowerCase();
+      if (/\b(hi|hello|hey|yo|sup|greetings)\b/.test(t)) return "HELLO";
+      if (/\b(yes|yeah|yep|agree|sure|definitely)\b/.test(t)) return "YES";
+      if (/\b(no|nope|never|refuse|impossible)\b/.test(t)) return "NO";
+      if (/\b(love|heart|adore|crush)\b/.test(t)) return "LOVE";
+      if (/\b(what\?!|whoa|shock|surpris|unbelievable)\b/.test(t)) return "SHOCK";
+      if (/\b(sus|suspicious|lie|lying|fake|cap)\b/.test(t)) return "SUS";
+      if (/\b(why|how|confused|huh|explain)\b/.test(t)) return "CONFUSED";
+      return "PROUD";
+    }
 
-function localLelouchFallback(promptText) {
-  const anim = pickAnimationForSpeech(promptText);
-  const lines = {
-    HELLO: "So you summon me. State your purpose.",
-    YES: "A predictable conclusion. Very well—I agree.",
-    NO: "Out of the question. That outcome is unacceptable.",
-    LOVE: "Tch... do not mistake calculated loyalty for sentimentality.",
-    SHOCK: "What?! The board just shifted in an instant!",
-    CONFUSED: "An intriguing anomaly. Explain your reasoning.",
-    SUS: "Hmm... your tone reeks of deception.",
-    PROUD: "Everything unfolds precisely as I foresaw."
-  };
-  return {
-    say: lines[anim] || "The pieces are moving. Watch closely.",
-    anim
-  };
-}
+    async function sendAnim(animName, labelText) {
+      const cmd = VALID_ANIMS.includes((animName || "").toUpperCase())
+        ? animName.toUpperCase()
+        : "IDLE";
+      if (labelText) setStatus(labelText);
 
-async function askLittleDudeLelouch(userPrompt) {
-  await sendAnim("THINK", "Lelouch is calculating...");
+      if (!rxChar) return;
+      try {
+        const encoder = new TextEncoder();
+        await rxChar.writeValueWithoutResponse(encoder.encode(cmd));
+      } catch (e) {
+        try {
+          const encoder = new TextEncoder();
+          await rxChar.writeValue(encoder.encode(cmd));
+        } catch (err) {
+          console.warn("BLE write failed:", err);
+        }
+      }
+    }
 
-  if (!AI_ENDPOINT) {
-    const fb = localLelouchFallback(userPrompt);
-    await sendAnim(fb.anim, `Lelouch → ${fb.anim}`);
-    speakLelouch(fb.say);
-    return;
-  }
+    function speakLelouch(text) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-US";
+      utter.rate = 0.96;
+      utter.pitch = 0.85;
 
-  try {
-    const res = await fetch(AI_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: LELOUCH_SYSTEM_PROMPT,
-        prompt: userPrompt
-      })
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v =>
+        /en/i.test(v.lang) && /(male|daniel|arthur|alex|guy|mark)/i.test(v.name)
+      ) || voices.find(v => /en/i.test(v.lang));
+      if (preferred) utter.voice = preferred;
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function localLelouchFallback(promptText) {
+      const anim = pickAnimationForSpeech(promptText);
+      const lines = {
+        HELLO: "So you summon me. State your purpose.",
+        YES: "A predictable conclusion. Very well—I agree.",
+        NO: "Out of the question. That outcome is unacceptable.",
+        LOVE: "Tch... do not mistake calculated loyalty for sentimentality.",
+        SHOCK: "What?! The board just shifted in an instant!",
+        CONFUSED: "An intriguing anomaly. Explain your reasoning.",
+        SUS: "Hmm... your tone reeks of deception.",
+        PROUD: "Everything unfolds precisely as I foresaw."
+      };
+      return {
+        say: lines[anim] || "The pieces are moving. Watch closely.",
+        anim
+      };
+    }
+
+    async function askLittleDudeLelouch(userPrompt) {
+      await sendAnim("THINK", "Lelouch is calculating...");
+
+      if (!AI_ENDPOINT) {
+        const fb = localLelouchFallback(userPrompt);
+        await sendAnim(fb.anim, `Lelouch -> ${fb.anim}: "${fb.say}"`);
+        speakLelouch(fb.say);
+        return;
+      }
+
+      try {
+        const res = await fetch(AI_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: LELOUCH_SYSTEM_PROMPT,
+            prompt: userPrompt
+          })
+        });
+        const data = await res.json();
+        const raw = typeof data.text === "string" ? data.text : JSON.stringify(data);
+        const cleaned = raw.replace(/```json|```/gi, "").trim();
+        const parsed = JSON.parse(cleaned);
+
+        const chosenAnim = VALID_ANIMS.includes((parsed.anim || "").toUpperCase())
+          ? parsed.anim.toUpperCase()
+          : pickAnimationForSpeech(userPrompt);
+        const spokenLine = (parsed.say || "").trim() || "Order accepted.";
+
+        await sendAnim(chosenAnim, `Lelouch -> ${chosenAnim}: "${spokenLine}"`);
+        speakLelouch(spokenLine);
+      } catch (err) {
+        console.warn("AI fallback triggered:", err);
+        const fb = localLelouchFallback(userPrompt);
+        await sendAnim(fb.anim, `Fallback -> ${fb.anim}: "${fb.say}"`);
+        speakLelouch(fb.say);
+      }
+    }
+
+    connectBtn.addEventListener("click", async () => {
+      try {
+        setStatus("Scanning for Michi_Sweater_BLE...");
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [SERVICE_UUID] }],
+          optionalServices: [SERVICE_UUID]
+        });
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        rxChar = await service.getCharacteristic(RX_CHAR_UUID);
+        setStatus(`Connected to ${device.name || "Michi_Sweater_BLE"}`);
+      } catch (err) {
+        setStatus(`BLE error: ${err.message}`);
+      }
     });
-    const data = await res.json();
-    const raw = typeof data.text === "string" ? data.text : JSON.stringify(data);
-    const cleaned = raw.replace(/```json|```/gi, "").trim();
-    const parsed = JSON.parse(cleaned);
 
-    const chosenAnim = VALID_ANIMS.includes((parsed.anim || "").toUpperCase())
-      ? parsed.anim.toUpperCase()
-      : pickAnimationForSpeech(userPrompt);
-    const spokenLine = (parsed.say || "").trim() || "Order accepted.";
+    askBtn.addEventListener("click", () => {
+      const text = askInput.value.trim();
+      if (text) askLittleDudeLelouch(text);
+    });
 
-    await sendAnim(chosenAnim, `Lelouch → ${chosenAnim}`);
-    speakLelouch(spokenLine);
-  } catch (err) {
-    console.warn("AI fallback triggered:", err);
-    const fb = localLelouchFallback(userPrompt);
-    await sendAnim(fb.anim, `Fallback → ${fb.anim}`);
-    speakLelouch(fb.say);
-  }
-}
+    askInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const text = askInput.value.trim();
+        if (text) askLittleDudeLelouch(text);
+      }
+    });
+
+    // Build all 22 expression buttons
+    VALID_ANIMS.forEach((anim) => {
+      const btn = document.createElement("button");
+      btn.textContent = anim;
+      btn.addEventListener("click", () => sendAnim(anim, `Sent ${anim}`));
+      animGrid.appendChild(btn);
+    });
+
+    // Optional Web Speech Recognition with "little dude" wake word
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let listening = false;
+    const wakeRegex = /\b(little|lil|liddle)\s+(dude|dood|doot|duud|duty|duke|dew|tube|d)\b/i;
+
+    if (SpeechRec) {
+      recognition = new SpeechRec();
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.lang = "en-US";
+
+      recognition.onresult = (event) => {
+        const last = event.results[event.results.length - 1];
+        if (!last || !last.isFinal) return;
+        const transcript = last[0].transcript.trim();
+        if (wakeRegex.test(transcript)) {
+          askInput.value = transcript;
+          askLittleDudeLelouch(transcript);
+        }
+      };
+
+      micBtn.addEventListener("click", () => {
+        if (!listening) {
+          recognition.start();
+          listening = true;
+          micBtn.textContent = "Mic: On";
+        } else {
+          recognition.stop();
+          listening = false;
+          micBtn.textContent = "Mic: Off";
+        }
+      });
+    } else {
+      micBtn.textContent = "Mic Unsupported";
+      micBtn.disabled = true;
+    }
+  </script>
+</body>
+</html>
