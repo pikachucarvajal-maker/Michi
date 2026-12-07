@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta http-equiv="content-type" content="text/html; charset=utf-8"/>
+	<title></title>
+	<meta name="generator" content="LibreOffice 26.8.2.2 (Linux)"/>
+	<meta name="created" content="00:00:00"/>
+	<meta name="changed" content="00:00:00"/>
+	<style type="text/css">
+		@page { size: 8.27in 11.69in; margin: 0.79in }
+		p { margin-bottom: 0.1in; line-height: 115%; background: transparent }
+		pre { font-size: 10pt; font-family: "Liberation Mono", monospace; background: transparent }
+	</style>
+</head>
+<body lang="en-US" link="#000080" vlink="#800000" dir="ltr"><pre>&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;UTF-8&quot; /&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+&lt;title&gt;Michi Sweater — Live BLE Mic&lt;/title&gt;
+&lt;style&gt;
+body {
+font-family: system-ui, -apple-system, sans-serif;
+background: #111318;
+color: #f0f3f8;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+min-height: 100vh;
+margin: 0;
+padding: 20px;
+box-sizing: border-box;
+}
+.card {
+background: #1a1e26;
+border: 1px solid #2b313d;
+border-radius: 16px;
+padding: 24px;
+width: 100%;
+max-width: 380px;
+text-align: center;
+}
+h1 { font-size: 1.25rem; margin: 0 0 8px; }
+#status {
+display: inline-block;
+padding: 4px 12px;
+border-radius: 999px;
+font-size: 0.85rem;
+background: #2b313d;
+margin-bottom: 20px;
+}
+#status.connected { background: #14532d; color: #86efac; }
+button {
+width: 100%;
+padding: 14px;
+font-size: 1rem;
+font-weight: 600;
+border: none;
+border-radius: 12px;
+background: #3b82f6;
+color: white;
+cursor: pointer;
+}
+button:disabled { background: #374151; color: #9ca3af; }
+.meter-wrap {
+margin: 20px 0 12px;
+background: #0d0f13;
+border-radius: 8px;
+height: 18px;
+overflow: hidden;
+}
+#meter {
+height: 100%;
+width: 0%;
+background: #22d3ee;
+transition: width 0.08s linear, background-color 0.15s;
+}
+.readout {
+font-family: monospace;
+font-size: 0.9rem;
+color: #9ca3af;
+margin-top: 8px;
+}
+.slider-row {
+margin-top: 18px;
+text-align: left;
+font-size: 0.85rem;
+color: #cbd5e1;
+}
+input[type=&quot;range&quot;] { width: 100%; margin-top: 6px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;card&quot;&gt;
+&lt;h1&gt;Michi Society Wearable&lt;/h1&gt;
+&lt;div id=&quot;status&quot;&gt;Disconnected&lt;/div&gt;
+
+&lt;button id=&quot;connectBtn&quot;&gt;Connect to Sweater&lt;/button&gt;
+
+&lt;div class=&quot;meter-wrap&quot;&gt;&lt;div id=&quot;meter&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;readout&quot; id=&quot;readout&quot;&gt;Tier: 0 (Idle) | Look: 0.00&lt;/div&gt;
+
+&lt;div class=&quot;slider-row&quot;&gt;
+&lt;label for=&quot;gain&quot;&gt;Mic Sensitivity: &lt;span id=&quot;gainVal&quot;&gt;1.5x&lt;/span&gt;&lt;/label&gt;
+&lt;input type=&quot;range&quot; id=&quot;gain&quot; min=&quot;0.5&quot; max=&quot;4.0&quot; step=&quot;0.1&quot; value=&quot;1.5&quot; /&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+const SERVICE_UUID = &quot;6e400001-b5a3-f393-e0a9-e50e24dcca9e&quot;;
+const RX_CHAR_UUID = &quot;6e400002-b5a3-f393-e0a9-e50e24dcca9e&quot;;
+
+const connectBtn = document.getElementById(&quot;connectBtn&quot;);
+const statusEl = document.getElementById(&quot;status&quot;);
+const meterEl = document.getElementById(&quot;meter&quot;);
+const readoutEl = document.getElementById(&quot;readout&quot;);
+const gainSlider = document.getElementById(&quot;gain&quot;);
+const gainValEl = document.getElementById(&quot;gainVal&quot;);
+
+let rxChar = null;
+let smoothedRms = 0;
+let lookX = 0;
+let lastDirShift = 0;
+let lastTier = -1;
+let writing = false;
+
+const TIER_NAMES = [&quot;Idle&quot;, &quot;Calm&quot;, &quot;Engaged&quot;, &quot;Intense&quot;];
+const TIER_COLORS = [&quot;#22d3ee&quot;, &quot;#10b981&quot;, &quot;#f59e0b&quot;, &quot;#ef4444&quot;];
+
+gainSlider.addEventListener(&quot;input&quot;, () =&gt; {
+gainValEl.textContent = ${parseFloat(gainSlider.value).toFixed(1)}x`;
+});
+
+function classifyTier(rms) {
+if (rms &lt; 0.015) return 0;
+if (rms &lt; 0.045) return 1;
+if (rms &lt; 0.120) return 2;
+return 3;
+}
+
+connectBtn.addEventListener(&quot;click&quot;, async () =&gt; {
+try {
+statusEl.textContent = &quot;Requesting Mic &amp; BLE...&quot;;
+
+// 1. Start phone microphone stream
+const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const source = audioCtx.createMediaStreamSource(stream);
+const analyser = audioCtx.createAnalyser();
+analyser.fftSize = 512;
+source.connect(analyser);
+const dataArray = new Float32Array(analyser.fftSize);
+
+// 2. Connect to ESP32 over Web Bluetooth
+const device = await navigator.bluetooth.requestDevice({
+filters: [{ name: &quot;Michi_Sweater_BLE&quot; }],
+optionalServices: [SERVICE_UUID]
+});
+
+device.addEventListener(&quot;gattserverdisconnected&quot;, () =&gt; {
+statusEl.textContent = &quot;Disconnected&quot;;
+statusEl.classList.remove(&quot;connected&quot;);
+connectBtn.disabled = false;
+rxChar = null;
+});
+
+const server = await device.gatt.connect();
+const service = await server.getPrimaryService(SERVICE_UUID);
+rxChar = await service.getCharacteristic(RX_CHAR_UUID);
+
+statusEl.textContent = &quot;Connected to Sweater&quot;;
+statusEl.classList.add(&quot;connected&quot;);
+connectBtn.disabled = true;
+
+// 3. Stream tier + eye direction ~12 times/sec
+const encoder = new TextEncoder();
+setInterval(async () =&gt; {
+if (!rxChar || writing) return;
+
+analyser.getFloatTimeDomainData(dataArray);
+let sum = 0;
+for (let i = 0; i &lt; dataArray.length; i++) sum += dataArray[i] * dataArray[i];
+const rms = Math.sqrt(sum / dataArray.length) * parseFloat(gainSlider.value);
+
+smoothedRms = smoothedRms * 0.65 + rms * 0.35;
+const tier = classifyTier(smoothedRms);
+
+const now = performance.now();
+if (tier &gt; 0) {
+if (tier !== lastTier || now - lastDirShift &gt; 1300) {
+lookX = parseFloat(((Math.random() * 1.7) - 0.85).toFixed(2));
+lastDirShift = now;
+}
+} else {
+lookX = parseFloat((lookX * 0.85).toFixed(2));
+}
+lastTier = tier;
+
+// Update phone UI meter
+meterEl.style.width = ``${Math.min(100, smoothedRms * 500)}%; meterEl.style.backgroundColor = TIER_COLORS[tier]; readoutEl.textContent =Tier: {TIER_NAMES[tier]}) | Look: {lookX.toFixed(2)}`;
+
+// Send over BLE without waiting for ACK
+try {
+writing = true;
+await rxChar.writeValueWithoutResponse(encoder.encode(${tier},${lookX}));
+} catch (e) {
+console.warn(&quot;BLE write skipped:&quot;, e);
+} finally {
+writing = false;
+}
+}, 80);
+
+} catch (err) {
+statusEl.textContent = Error: ${err.message};
+statusEl.classList.remove(&quot;connected&quot;);
+}
+});
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+</body>
+</html>
