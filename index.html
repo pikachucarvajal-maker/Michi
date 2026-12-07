@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Michi Sweater — "Little Dude" Responder</title>
+  <title>Michi Sweater — 22-Expression Responder</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -12,35 +12,34 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       min-height: 100vh;
       margin: 0;
-      padding: 16px;
+      padding: 14px;
       box-sizing: border-box;
     }
     .card {
       background: #171b24;
       border: 1px solid #283040;
       border-radius: 18px;
-      padding: 20px;
+      padding: 18px;
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
       text-align: center;
     }
-    h1 { font-size: 1.2rem; margin: 0 0 8px; }
+    h1 { font-size: 1.15rem; margin: 0 0 8px; }
     #status {
       display: inline-block;
       padding: 4px 12px;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       background: #283040;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     #status.connected { background: #14532d; color: #86efac; }
     button {
       width: 100%;
-      padding: 13px;
-      font-size: 0.98rem;
+      padding: 12px;
+      font-size: 0.95rem;
       font-weight: 600;
       border: none;
       border-radius: 12px;
@@ -54,57 +53,57 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 12px;
-      font-size: 0.85rem;
+      margin-top: 10px;
+      font-size: 0.83rem;
       color: #cbd5e1;
     }
 
     .transcript-box {
-      margin: 14px 0 12px;
+      margin: 12px 0;
       background: #0b0d12;
       border: 1px solid #252c3a;
       border-radius: 12px;
-      padding: 12px;
-      min-height: 70px;
+      padding: 10px 12px;
+      min-height: 62px;
       text-align: left;
     }
     .label-tiny {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: #64748b;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
     #heardText {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       color: #e2e8f0;
       word-wrap: break-word;
     }
     #reactionBadge {
       display: inline-block;
-      margin-top: 8px;
-      padding: 3px 10px;
+      margin-top: 6px;
+      padding: 3px 9px;
       border-radius: 8px;
       font-family: monospace;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       background: #1e293b;
       color: #38bdf8;
     }
 
     .grid-label {
-      margin: 14px 0 8px;
-      font-size: 0.8rem;
+      margin: 12px 0 8px;
+      font-size: 0.78rem;
       color: #94a3b8;
       text-align: left;
     }
     .pad-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      gap: 7px;
     }
     .pad-btn {
-      padding: 11px 6px;
-      font-size: 0.85rem;
+      padding: 10px 4px;
+      font-size: 0.8rem;
       background: #232936;
       border: 1px solid #323b4d;
       border-radius: 10px;
@@ -115,7 +114,7 @@
 </head>
 <body>
   <div class="card">
-    <h1>"Little Dude" Responder</h1>
+    <h1>"Little Dude" — 22 Expressions</h1>
     <div id="status">Disconnected</div>
 
     <button id="connectBtn">Connect Sweater</button>
@@ -131,7 +130,7 @@
       <div id="reactionBadge">Status: WAITING FOR "LITTLE DUDE"</div>
     </div>
 
-    <div class="grid-label">Manual Animation Triggers</div>
+    <div class="grid-label">All 22 Expressions (Tap to Trigger)</div>
     <div class="pad-grid">
       <button class="pad-btn" onclick="sendAnim('HELLO')">👋 Hello</button>
       <button class="pad-btn" onclick="sendAnim('THINK')">🤔 Think</button>
@@ -140,6 +139,20 @@
       <button class="pad-btn" onclick="sendAnim('LOVE')">💖 Love</button>
       <button class="pad-btn" onclick="sendAnim('SHOCK')">😲 Shock</button>
       <button class="pad-btn" onclick="sendAnim('CONFUSED')">❓ Confused</button>
+      <button class="pad-btn" onclick="sendAnim('ANGRY')">😡 Angry</button>
+      <button class="pad-btn" onclick="sendAnim('SAD')">😢 Sad</button>
+      <button class="pad-btn" onclick="sendAnim('CRY')">😭 Cry</button>
+      <button class="pad-btn" onclick="sendAnim('LAUGH')">😆 Laugh</button>
+      <button class="pad-btn" onclick="sendAnim('WINK')">😉 Wink</button>
+      <button class="pad-btn" onclick="sendAnim('SUS')">😒 Sus</button>
+      <button class="pad-btn" onclick="sendAnim('SLEEPY')">😴 Sleepy</button>
+      <button class="pad-btn" onclick="sendAnim('DIZZY')">😵 Dizzy</button>
+      <button class="pad-btn" onclick="sendAnim('COOL')">😎 Cool</button>
+      <button class="pad-btn" onclick="sendAnim('HYPED')">🤩 Hyped</button>
+      <button class="pad-btn" onclick="sendAnim('SHY')">😳 Shy</button>
+      <button class="pad-btn" onclick="sendAnim('DERP')">🤪 Derp</button>
+      <button class="pad-btn" onclick="sendAnim('PROUD')">👑 Proud</button>
+      <button class="pad-btn" onclick="sendAnim('GLITCH')">👾 Glitch</button>
       <button class="pad-btn" onclick="sendAnim('IDLE')">😌 Idle</button>
     </div>
   </div>
@@ -158,14 +171,13 @@
     let recognition = null;
     let isConnected = false;
     let sentThinking = false;
-    let awakeUntil = 0; // Keeps him awake for short follow-ups (6 seconds)
+    let awakeUntil = 0;
     const encoder = new TextEncoder();
 
-    // Matches "little dude" plus common speech-to-text variations
     const TRIGGER_REGEX = /\b(little|lil|lil'|liddle)\s+(dude|dood|doot|duud|duty|duke|dew|tube|d\.?)\b/i;
 
     async function sendAnim(cmd, badgeLabel = null) {
-      reactionBadge.textContent = badgeLabel || `Animation: ${cmd}`;
+      reactionBadge.textContent = badgeLabel || `Expression: ${cmd}`;
       if (!rxChar) return;
       try {
         await rxChar.writeValueWithoutResponse(encoder.encode(cmd));
@@ -185,30 +197,29 @@
     function pickAnimationForSpeech(rawTranscript) {
       const t = rawTranscript.toLowerCase().trim();
 
-      // Greetings
-      if (/\b(hi|hello|hey|yo|sup|morning|evening|what's up|whats up)\b/.test(t)) {
-        return "HELLO";
-      }
-      // Affection / Compliments
-      if (/\b(love|cute|sweet|awesome|cool|amazing|pretty|nice|heart|like you|friend|best)\b/.test(t)) {
-        return "LOVE";
-      }
-      // Shock / Surprise
-      if (/\b(whoa|woah|crazy|insane|really|seriously|no way|omg|shock|wild)\b/.test(t)) {
-        return "SHOCK";
-      }
-      // Negative / Sad / Disagreement questions
-      if (/\b(no|not|bad|sad|hate|angry|mad|stressed|tired|hurt|wrong|never|scared|upset)\b/.test(t)) {
-        return "NO";
-      }
-      // Positive / Agreement / Yes-or-no questions
-      if (/\b(yes|yeah|yep|sure|good|happy|great|ready|okay|ok|agree|right|true|can you|do you|are you|will you)\b/.test(t)) {
-        return "YES";
-      }
-      // Open-ended questions
-      if (/\b(what|why|how|where|when|who|which|explain|tell me)\b/.test(t)) {
-        return "CONFUSED";
-      }
+      // Explicit emotion / vibe triggers
+      if (/\b(cry|crying|sobbing|bawl|tears)\b/.test(t)) return "CRY";
+      if (/\b(sad|lonely|depressed|miss you|heartbroken|unhappy|down)\b/.test(t)) return "SAD";
+      if (/\b(angry|mad|furious|pissed|annoyed|rage|grr)\b/.test(t)) return "ANGRY";
+      if (/\b(laugh|funny|hilarious|haha|lol|joke|lmao)\b/.test(t)) return "LAUGH";
+      if (/\b(wink|secret|flirt|smooth)\b/.test(t)) return "WINK";
+      if (/\b(sus|suspicious|doubt|lying|cap|liar|sketchy|really\?)\b/.test(t)) return "SUS";
+      if (/\b(sleepy|tired|exhausted|sleep|nap|bed|yawn)\b/.test(t)) return "SLEEPY";
+      if (/\b(dizzy|spin|spinning|drunk|woozy|confused head)\b/.test(t)) return "DIZZY";
+      if (/\b(cool|drip|swag|chill|boss|fresh|fire|clean)\b/.test(t)) return "COOL";
+      if (/\b(hyped|excited|party|let's go|lets go|hype|pumped|star)\b/.test(t)) return "HYPED";
+      if (/\b(shy|blush|embarrassed|awkward|nervous|uwu)\b/.test(t)) return "SHY";
+      if (/\b(derp|silly|goofy|dumb|weirdo|crazy face)\b/.test(t)) return "DERP";
+      if (/\b(proud|king|queen|win|winner|best|genius|smart)\b/.test(t)) return "PROUD";
+      if (/\b(glitch|broken|error|bug|matrix|hack|robot|cyber)\b/.test(t)) return "GLITCH";
+
+      // Core conversational triggers
+      if (/\b(hi|hello|hey|yo|sup|morning|evening|what's up|whats up)\b/.test(t)) return "HELLO";
+      if (/\b(love|cute|sweet|awesome|amazing|pretty|nice|heart|like you|friend)\b/.test(t)) return "LOVE";
+      if (/\b(whoa|woah|insane|seriously|no way|omg|shock|wild)\b/.test(t)) return "SHOCK";
+      if (/\b(no|not|bad|hate|wrong|never|scared|upset|don't|dont)\b/.test(t)) return "NO";
+      if (/\b(yes|yeah|yep|sure|good|happy|great|ready|okay|ok|agree|right|true|can you|do you|are you|will you)\b/.test(t)) return "YES";
+      if (/\b(what|why|how|where|when|who|which|explain|tell me)\b/.test(t)) return "CONFUSED";
 
       return "YES";
     }
@@ -216,7 +227,7 @@
     function startSpeechListener() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        heardTextEl.textContent = "Speech recognition unsupported in this browser — use manual buttons below.";
+        heardTextEl.textContent = "Speech recognition unsupported in this browser — use buttons below.";
         return;
       }
 
@@ -252,7 +263,7 @@
               sendAnim("THINK", "Triggered: THINKING...");
             }
             if (remainder) {
-              heardTextEl.textContent = `"${interim}..." → Question: "${remainder}"`;
+              heardTextEl.textContent = `"${interim}..." → "${remainder}"`;
             }
           } else {
             reactionBadge.textContent = 'Ignored (no "Little dude" trigger)';
@@ -273,15 +284,13 @@
 
           if (triggered) {
             awakeUntil = now + 6000;
-            // Said "Little dude" by itself without a follow-up question -> greet!
             if (!remainder || remainder.length < 2) {
               sendAnim("HELLO", 'Wake Word ("Little dude") → HELLO');
               return;
             }
             const anim = pickAnimationForSpeech(remainder);
-            sendAnim(anim, `Wake + Question → ${anim}`);
+            sendAnim(anim, `Wake + Phrase → ${anim}`);
           } else {
-            // Follow-up speech within 6s window or Always-Listen mode
             const anim = pickAnimationForSpeech(clean);
             sendAnim(anim, `Response → ${anim}`);
           }
