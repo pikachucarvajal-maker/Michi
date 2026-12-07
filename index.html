@@ -250,8 +250,8 @@
       try {
         statusEl.textContent = "Scanning for Michi...";
 
-        const device = await navigator.bluetooth.requestDevice({
-          filters: [{ namePrefix: "Michi" }],
+const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [SERVICE_UUID] }],
           optionalServices: [SERVICE_UUID]
         });
 
