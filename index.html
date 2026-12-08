@@ -106,7 +106,6 @@
     }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Speaker Selector Pills */
     .speaker-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -128,7 +127,6 @@
       font-weight: 700;
     }
 
-    /* Mic Mode Selector */
     .mode-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -145,7 +143,6 @@
       color: #fff;
     }
 
-    /* Big Hold-to-Talk Button */
     #pttBtn {
       width: 100%;
       padding: 22px 14px;
@@ -248,7 +245,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- 1. Header & Hardware Status -->
     <div class="card">
       <div class="row between">
         <div>
@@ -265,7 +261,6 @@
       </div>
     </div>
 
-    <!-- 2. Multi-Speaker Identification -->
     <div class="card">
       <div class="row between">
         <strong style="font-size: 0.88rem;">Who Is Talking Right Now?</strong>
@@ -283,7 +278,6 @@
       </div>
     </div>
 
-    <!-- 3. Push-to-Talk & Anti-Stacking Mic Control -->
     <div class="card">
       <div class="row between">
         <strong style="font-size: 0.88rem;">Mic Mode (Strict Anti-Stacking)</strong>
@@ -323,7 +317,6 @@
       </form>
     </div>
 
-    <!-- 4. Conversation Log & Persistent Notes -->
     <div class="card">
       <div class="row between">
         <strong style="font-size: 0.88rem;">Memory (<span id="memCount">0</span>/12 turns)</strong>
@@ -336,7 +329,6 @@
       </label>
     </div>
 
-    <!-- 5. 22-Expression Test Pad -->
     <div class="card">
       <strong style="font-size: 0.88rem;">22-Expression OLED / LED Pad</strong>
       <div id="exprGrid" class="expr-grid"></div>
@@ -344,9 +336,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. HARDCODED ENDPOINTS & CONSTANTS
-    // =========================================================================
     const DEFAULT_WORKER_URL = "https://lelouch-ai.victormcholico.workers.dev";
     const DEFAULT_TTS_URL    = "https://lelouch-ai.victormcholico.workers.dev/tts";
 
@@ -371,29 +360,23 @@
     let activeAbortController = null;
     let activeAudioEl = null;
 
-    // BLE state
     let bleDevice = null;
     let bleRxChar = null;
     let bleWriteQueue = Promise.resolve();
 
-    // Mic & mode state
     let micMode = "ptt";
     let isHoldingPtt = false;
     let wakeWindowUntil = 0;
     let patrolTimer = null;
 
-    // Multi-speaker state
     let speakers = JSON.parse(localStorage.getItem("adachi_speakers") || '["Victor", "Guest 1", "Guest 2", "Stranger"]');
     let activeSpeakerIdx = 0;
 
-    // Memory state
     const MAX_MEMORY_TURNS = 12;
     let memoryTurns = JSON.parse(localStorage.getItem("adachi_memory") || "[]");
 
-    // Wake-word matcher
     const WAKE_REGEX = /\b(adachi|a\s*dachi|odachi|achi|(little|lil|liddle)\s+(dude|dood|doot|duud|duty|duke|dew|tube|d))\b/i;
 
-    // DOM refs
     const bleBtn            = document.getElementById("bleBtn");
     const bleDot            = document.getElementById("bleDot");
     const bleStatus         = document.getElementById("bleStatus");
@@ -440,9 +423,6 @@
       }
     }
 
-    // =========================================================================
-    // 2. MULTI-SPEAKER PILLS & VOICE PITCH HINT
-    // =========================================================================
     function renderSpeakers() {
       speakerGrid.innerHTML = "";
       speakers.forEach((name, idx) => {
@@ -553,9 +533,6 @@
       }
     });
 
-    // =========================================================================
-    // 3. BLUETOOTH LOW ENERGY (WEB BLUETOOTH)
-    // =========================================================================
     async function connectBLE() {
       try {
         bleStatus.textContent = "Scanning...";
@@ -606,9 +583,6 @@
       exprGrid.appendChild(btn);
     });
 
-    // =========================================================================
-    // 4. SPEECH RECOGNITION WITH HARD ANTI-STACKING TURN LOCK
-    // =========================================================================
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let recActive = false;
@@ -791,7 +765,7 @@
     });
 
     // =========================================================================
-    // 5. SINGLE-FLIGHT TURN EXECUTION (FISH AUDIO ONLY — NO TTS FALLBACK)
+    // SEQUENTIAL FISH AUDIO PLAYBACK (NO PARALLEL BURST, NO TTS FALLBACK)
     // =========================================================================
     async function startAdachiTurn(rawTranscript, pitchHint = "") {
       if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
@@ -821,21 +795,18 @@
         appendMessage("adachi", "Adachi", combinedReply);
         setAppState(STATE.SPEAKING);
 
-        // Fetch Fish Audio blobs for all beats up front so audio plays without fallback
-        const audioBlobs = await Promise.all(
-          beats.map((b) => fetchFishAudioBlob(b.text, activeAbortController.signal))
-        );
-        if (myToken !== activeTurnToken) return;
-
         for (let i = 0; i < beats.length; i++) {
           if (myToken !== activeTurnToken) return;
-          sendBLE(beats[i].expr);
-          await playAudioBlob(audioBlobs[i], myToken);
+          const beat = beats[i];
+          sendBLE(beat.expr);
+          const blob = await fetchFishAudioBlob(beat.text, activeAbortController.signal);
+          if (myToken !== activeTurnToken) return;
+          await playAudioBlob(blob, myToken);
         }
       } catch (err) {
         if (err.name !== "AbortError" && myToken === activeTurnToken) {
           sendBLE("GLITCH");
-          appendMessage("adachi", "System", "Fish AI / Worker error: " + (err?.message || "request failed"));
+          appendMessage("adachi", "System", err?.message || "Fish AI request failed");
         }
       } finally {
         if (myToken === activeTurnToken) {
@@ -893,7 +864,7 @@
       const controller = new AbortController();
       const onParentAbort = () => controller.abort();
       if (parentSignal) parentSignal.addEventListener("abort", onParentAbort, { once: true });
-      const timer = setTimeout(() => controller.abort(), 12000);
+      const timer = setTimeout(() => controller.abort(), 15000);
 
       try {
         const res = await fetch(DEFAULT_TTS_URL, {
@@ -926,38 +897,39 @@
     }
 
     function playAudioBlob(blob, token) {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
         if (!blob || token !== activeTurnToken) {
           resolve();
           return;
         }
         const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
+        const audio = new Audio();
         activeAudioEl = audio;
 
-        const cleanup = () => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(fallbackTimer);
           URL.revokeObjectURL(url);
           if (activeAudioEl === audio) activeAudioEl = null;
-        };
-
-        audio.onended = () => {
-          cleanup();
           resolve();
         };
-        audio.onerror = () => {
-          cleanup();
-          reject(new Error("Audio playback failed in browser"));
-        };
+
+        // Safety timer prevents a stalled mobile media element from locking the state forever
+        const fallbackTimer = setTimeout(finish, 18000);
+
+        audio.onended = finish;
+        audio.onerror = finish;
+        audio.src = url;
+        audio.load();
         audio.play().catch((err) => {
-          cleanup();
-          reject(err || new Error("Audio play() blocked"));
+          console.warn("Audio play() issue:", err);
+          finish();
         });
       });
     }
 
-    // =========================================================================
-    // 6. IDLE PATROL, PERSISTENT MEMORY & UI WIRING
-    // =========================================================================
     function schedulePatrol() {
       clearTimeout(patrolTimer);
       const delay = 4500 + Math.random() * 3000;
