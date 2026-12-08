@@ -3,168 +3,282 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Michi Society — Little Adachi Controller</title>
+  <title>MICHI SOCIETY // LITTLE ADACHI [Y2K GOTH OS]</title>
   <style>
     :root {
-      --bg: #0c0e13;
-      --card: #151922;
-      --card-2: #1c2230;
-      --border: #283042;
-      --text: #f0f3f9;
-      --muted: #8d97ab;
-      --accent: #e63946;
-      --accent-soft: rgba(230, 57, 70, 0.22);
-      --ok: #2ec4b6;
-      --warn: #f4a261;
-      --blue: #4ea8de;
+      --bg: #07060a;
+      --bg-grad: radial-gradient(circle at 50% -10%, #240b1c 0%, #0d0914 45%, #07060a 100%);
+      --card: rgba(16, 13, 24, 0.9);
+      --card-2: #191326;
+      --chrome-border: #5a5270;
+      --chrome-hi: #d8d2e8;
+      --chrome-lo: #231d33;
+      --text: #f3effc;
+      --muted: #9a8fb3;
+      --crimson: #ff1e56;
+      --crimson-glow: rgba(255, 30, 86, 0.35);
+      --violet: #b537f2;
+      --violet-glow: rgba(181, 55, 242, 0.3);
+      --silver: #c8d0e0;
+      --ok: #38f2c8;
+      --warn: #ff9f1c;
+      --blue: #7b61ff;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
       margin: 0;
       padding: 14px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Courier New", Courier, "Lucida Console", monospace;
       background: var(--bg);
+      background-image: var(--bg-grad);
       color: var(--text);
       display: flex;
       justify-content: center;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
     }
+
+    /* Subtle Y2K CRT scanline & grid overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(181, 55, 242, 0.03) 1px, transparent 1px);
+      background-size: 100% 3px, 24px 24px;
+      z-index: 50;
+    }
+
     .app {
       width: 100%;
       max-width: 540px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding-bottom: 48px;
+      gap: 13px;
+      padding-bottom: 52px;
+      position: relative;
+      z-index: 1;
     }
+
     .card {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      border: 1px solid var(--chrome-border);
+      border-radius: 4px 14px 4px 14px;
       padding: 14px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.8),
+        0 8px 24px rgba(0, 0, 0, 0.65);
+      position: relative;
     }
+
+    .card::after {
+      content: "†";
+      position: absolute;
+      top: 6px;
+      right: 10px;
+      font-size: 0.72rem;
+      color: rgba(255, 30, 86, 0.45);
+      pointer-events: none;
+    }
+
     h1 {
       margin: 0;
-      font-size: 1.15rem;
-      letter-spacing: 0.3px;
+      font-size: 1.08rem;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ffffff 0%, #c8d0e0 45%, #ff4d7d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 16px rgba(255, 30, 86, 0.25);
     }
+
     .sub {
-      margin: 3px 0 0;
-      font-size: 0.8rem;
+      margin: 4px 0 0;
+      font-size: 0.74rem;
       color: var(--muted);
+      letter-spacing: 0.2px;
     }
+
     .row {
       display: flex;
       gap: 8px;
       align-items: center;
       flex-wrap: wrap;
     }
-    .between { justify-content: space-between; }
+
+    .between {
+      justify-content: space-between;
+    }
 
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      background: var(--card-2);
-      border: 1px solid var(--border);
+      border-radius: 3px 9px 3px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #211933 0%, #120e1c 100%);
+      border: 1px solid var(--chrome-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
+
     .dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #646d82;
+      background: #5b526e;
     }
-    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-    .dot.listening { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-    .dot.thinking { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
-    .dot.speaking { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+
+    .dot.ok {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    .dot.listening {
+      background: var(--crimson);
+      box-shadow: 0 0 10px var(--crimson);
+    }
+
+    .dot.thinking {
+      background: var(--warn);
+      box-shadow: 0 0 9px var(--warn);
+    }
+
+    .dot.speaking {
+      background: var(--violet);
+      box-shadow: 0 0 10px var(--violet);
+    }
 
     button {
-      border: 1px solid var(--border);
-      background: var(--card-2);
+      border: 1px solid var(--chrome-border);
+      background: linear-gradient(180deg, #261d3b 0%, #151022 100%);
       color: var(--text);
       padding: 9px 13px;
-      border-radius: 10px;
-      font-size: 0.86rem;
-      font-weight: 600;
+      border-radius: 3px 10px 3px 10px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: transform 0.06s ease, background 0.15s ease;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 3px 10px rgba(0, 0, 0, 0.5);
+      transition: transform 0.06s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    button:active { transform: scale(0.98); }
+
+    button:hover {
+      border-color: var(--chrome-hi);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
     button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: linear-gradient(135deg, #ff1e56 0%, #8a1240 100%);
+      border-color: #ff6b93;
       color: #fff;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        0 0 16px var(--crimson-glow);
     }
+
     button.stop-btn {
-      background: #3a1820;
-      border-color: var(--accent);
-      color: #ff8fa3;
+      background: linear-gradient(180deg, #3b0d1b 0%, #1f070f 100%);
+      border-color: var(--crimson);
+      color: #ff85a5;
     }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
 
     .speaker-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
-      margin-top: 8px;
+      margin-top: 9px;
     }
+
     .spk-btn {
-      padding: 8px 4px;
-      font-size: 0.78rem;
+      padding: 8px 5px;
+      font-size: 0.73rem;
       text-align: center;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
     .spk-btn.active {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #081018;
-      font-weight: 700;
+      background: linear-gradient(135deg, #b537f2 0%, #5b189a 100%);
+      border-color: #e4a8ff;
+      color: #ffffff;
+      box-shadow: 0 0 14px var(--violet-glow);
     }
 
     .mode-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      margin-top: 8px;
+      margin-top: 9px;
     }
+
     .mode-btn {
       padding: 8px 6px;
-      font-size: 0.78rem;
+      font-size: 0.72rem;
     }
+
     .mode-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: linear-gradient(135deg, #ff1e56 0%, #7d1139 100%);
+      border-color: #ff7597;
       color: #fff;
+      box-shadow: 0 0 14px var(--crimson-glow);
     }
 
     #pttBtn {
       width: 100%;
-      padding: 22px 14px;
-      margin-top: 10px;
-      font-size: 1.02rem;
-      letter-spacing: 0.4px;
-      border-radius: 14px;
-      background: #1b202e;
-      border: 2px solid var(--accent);
-      color: #fff;
+      padding: 21px 14px;
+      margin-top: 11px;
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+      border-radius: 4px 16px 4px 16px;
+      background: linear-gradient(180deg, #211226 0%, #100914 100%);
+      border: 1.5px solid var(--crimson);
+      color: #ffccd9;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 160, 185, 0.2),
+        0 0 18px rgba(255, 30, 86, 0.22);
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
     }
+
     #pttBtn.holding {
-      background: var(--accent);
-      box-shadow: 0 0 24px var(--accent-soft);
+      background: linear-gradient(135deg, #ff1e56 0%, #9e0b38 100%);
+      border-color: #ffffff;
+      color: #ffffff;
+      box-shadow: 0 0 28px var(--crimson-glow);
     }
+
     #pttBtn.locked {
       border-color: var(--warn);
       color: var(--warn);
-      background: #231f1a;
+      background: linear-gradient(180deg, #261b0c 0%, #140e06 100%);
+      box-shadow: 0 0 14px rgba(255, 159, 28, 0.22);
     }
 
     .toggle-row {
@@ -172,28 +286,47 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      padding: 8px 0;
-      border-top: 1px solid var(--border);
-      margin-top: 8px;
-      font-size: 0.84rem;
+      padding: 9px 0;
+      border-top: 1px dashed rgba(154, 143, 179, 0.28);
+      margin-top: 9px;
+      font-size: 0.78rem;
     }
 
-    input[type="text"], textarea {
+    input[type="checkbox"] {
+      accent-color: var(--crimson);
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+    }
+
+    input[type="text"],
+    textarea {
       width: 100%;
-      background: #0e1118;
-      border: 1px solid var(--border);
+      background: #09070e;
+      border: 1px solid var(--chrome-border);
       color: var(--text);
       padding: 9px 11px;
-      border-radius: 9px;
-      font-size: 0.84rem;
+      border-radius: 3px 9px 3px 9px;
+      font-size: 0.8rem;
       font-family: inherit;
-      margin-top: 4px;
+      margin-top: 5px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
     }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--crimson);
+      box-shadow: 0 0 10px rgba(255, 30, 86, 0.25);
+    }
+
     label.field {
       display: block;
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       color: var(--muted);
-      margin-top: 8px;
+      margin-top: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
     }
 
     .chat-box {
@@ -202,44 +335,58 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 9px;
       padding-right: 4px;
     }
+
     .msg {
       padding: 8px 11px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      line-height: 1.38;
+      border-radius: 3px 10px 3px 10px;
+      font-size: 0.8rem;
+      line-height: 1.4;
     }
+
     .msg.user {
-      background: #202737;
+      background: linear-gradient(135deg, #1f1933 0%, #151124 100%);
+      border: 1px solid #493d69;
       align-self: flex-end;
       max-width: 86%;
     }
+
     .msg.adachi {
-      background: #2a171d;
-      border: 1px solid #4c222d;
+      background: linear-gradient(135deg, #2b0f1c 0%, #170911 100%);
+      border: 1px solid #781d3c;
       align-self: flex-start;
       max-width: 90%;
+      box-shadow: 0 0 12px rgba(255, 30, 86, 0.12);
     }
+
     .msg .tag {
       display: block;
-      font-size: 0.69rem;
-      color: var(--muted);
+      font-size: 0.65rem;
+      color: #c7b8e8;
       font-weight: 700;
+      letter-spacing: 0.8px;
       text-transform: uppercase;
-      margin-bottom: 2px;
+      margin-bottom: 3px;
     }
 
     .expr-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
-      margin-top: 8px;
+      margin-top: 9px;
     }
+
     .expr-btn {
       padding: 7px 4px;
-      font-size: 0.71rem;
+      font-size: 0.68rem;
+      letter-spacing: 0.4px;
+    }
+
+    .expr-btn:hover {
+      border-color: var(--crimson);
+      color: #ff9eb8;
     }
   </style>
 </head>
@@ -248,31 +395,31 @@
     <div class="card">
       <div class="row between">
         <div>
-          <h1>Michi Society — Little Adachi</h1>
-          <p class="sub">Turn-Locked Voice &amp; Multi-Speaker BLE Controller</p>
+          <h1>Michi Society // Little Adachi</h1>
+          <p class="sub">Y2K Cyber-Goth Turn-Locked Voice &amp; BLE Controller</p>
         </div>
         <button id="bleBtn" class="primary">Connect Sweater</button>
       </div>
-      <div class="row" style="margin-top: 10px;">
+      <div class="row" style="margin-top: 11px;">
         <span class="pill"><span id="bleDot" class="dot"></span><span id="bleStatus">BLE Disconnected</span></span>
         <span class="pill"><span id="stateDot" class="dot"></span><span id="stateLabel">IDLE</span></span>
         <span class="pill" id="pitchPill" style="display:none;">Pitch: <span id="pitchVal">--</span> Hz</span>
-        <button id="testVoiceBtn" style="padding: 4px 10px; font-size: 0.75rem;">Test Fish Voice</button>
+        <button id="testVoiceBtn" style="padding: 5px 10px; font-size: 0.7rem;">Test Fish Voice</button>
       </div>
     </div>
 
     <div class="card">
       <div class="row between">
-        <strong style="font-size: 0.88rem;">Who Is Talking Right Now?</strong>
-        <button id="renameSpkBtn" style="padding: 4px 9px; font-size: 0.74rem;">Rename Active</button>
+        <strong style="font-size: 0.82rem; letter-spacing: 0.7px; text-transform: uppercase;">Active Speaker Tag</strong>
+        <button id="renameSpkBtn" style="padding: 4px 9px; font-size: 0.68rem;">Rename Active</button>
       </div>
-      <p class="sub">Tags each message so Adachi knows who said what in a group.</p>
+      <p class="sub">Tags each turn so Adachi tracks who said what in the room.</p>
       <div class="speaker-grid" id="speakerGrid"></div>
 
       <div class="toggle-row">
         <div>
           <strong>Auto-Detect Voice Switch (Pitch Hint)</strong>
-          <div class="sub">Flags when a noticeably higher/lower voice speaks</div>
+          <div class="sub">Flags noticeably higher/lower vocal pitch shifts</div>
         </div>
         <input type="checkbox" id="pitchDetectToggle" />
       </div>
@@ -280,8 +427,8 @@
 
     <div class="card">
       <div class="row between">
-        <strong style="font-size: 0.88rem;">Mic Mode (Strict Anti-Stacking)</strong>
-        <button id="stopAllBtn" class="stop-btn" style="padding: 5px 10px; font-size: 0.76rem;">Stop / Shut Up</button>
+        <strong style="font-size: 0.82rem; letter-spacing: 0.7px; text-transform: uppercase;">Mic Mode // Anti-Stacking</strong>
+        <button id="stopAllBtn" class="stop-btn" style="padding: 5px 10px; font-size: 0.7rem;">Stop / Shut Up</button>
       </div>
 
       <div class="mode-grid">
@@ -290,15 +437,15 @@
         <button class="mode-btn" data-mode="auto">Auto Turn</button>
       </div>
 
-      <button id="pttBtn">HOLD TO TALK (OR HOLD SPACEBAR)</button>
+      <button id="pttBtn">HOLD TO TALK [SPACEBAR]</button>
       <p id="micHint" class="sub" style="margin-top: 8px;">
-        Hold to speak, release to send. Mic stays locked until Adachi finishes speaking so responses never stack.
+        Hold to speak, release to send. Mic stays locked until Adachi finishes speaking.
       </p>
 
       <div class="toggle-row">
         <div>
-          <strong>Crowd / Multi-Person Room Prompt</strong>
-          <div class="sub">Adachi expects different people to talk to him back-to-back</div>
+          <strong>Crowd / Multi-Person Prompt</strong>
+          <div class="sub">Expects back-to-back speakers in the same space</div>
         </div>
         <input type="checkbox" id="crowdToggle" checked />
       </div>
@@ -319,18 +466,18 @@
 
     <div class="card">
       <div class="row between">
-        <strong style="font-size: 0.88rem;">Memory (<span id="memCount">0</span>/12 turns)</strong>
-        <button id="clearMemBtn" style="padding: 5px 10px; font-size: 0.75rem;">Clear History</button>
+        <strong style="font-size: 0.82rem; letter-spacing: 0.7px; text-transform: uppercase;">Memory Log (<span id="memCount">0</span>/12)</strong>
+        <button id="clearMemBtn" style="padding: 5px 10px; font-size: 0.69rem;">Purge Log</button>
       </div>
       <div id="chatBox" class="chat-box"></div>
 
-      <label class="field">Pinned Context / Long-Term Memory Note (Always sent to Adachi)
+      <label class="field">Pinned Context / Long-Term Note
         <textarea id="pinnedMemoryInput" rows="2" placeholder="e.g., Victor is wearing the sweater at the UW DXARTS show. Guest 1 is his friend."></textarea>
       </label>
     </div>
 
     <div class="card">
-      <strong style="font-size: 0.88rem;">22-Expression OLED / LED Pad</strong>
+      <strong style="font-size: 0.82rem; letter-spacing: 0.7px; text-transform: uppercase;">22-Expression Matrix</strong>
       <div id="exprGrid" class="expr-grid"></div>
     </div>
   </div>
@@ -435,12 +582,12 @@
         pttBtn.classList.remove("holding");
         pttBtn.classList.add("locked");
         pttBtn.textContent = nextState === STATE.THINKING
-          ? "ADACHI IS THINKING... (MIC LOCKED)"
-          : "ADACHI IS SPEAKING... (MIC LOCKED)";
+          ? "ADACHI THINKING // MIC LOCKED"
+          : "ADACHI SPEAKING // MIC LOCKED";
       } else {
         pttBtn.classList.remove("locked");
         if (!isHoldingPtt) {
-          pttBtn.textContent = "HOLD TO TALK (OR HOLD SPACEBAR)";
+          pttBtn.textContent = "HOLD TO TALK [SPACEBAR]";
         }
       }
     }
@@ -567,7 +714,7 @@
           bleRxChar = null;
           bleDot.classList.remove("ok");
           bleStatus.textContent = "BLE Disconnected";
-          bleBtn.textContent = "Reconnect Sweater";
+          bleBtn.textContent = "Reconnect";
         });
 
         const server = await bleDevice.gatt.connect();
@@ -575,8 +722,8 @@
         bleRxChar = await service.getCharacteristic(NUS_RX_UUID);
 
         bleDot.classList.add("ok");
-        bleStatus.textContent = "Connected: " + (bleDevice.name || "Michi");
-        bleBtn.textContent = "Connected";
+        bleStatus.textContent = "Linked: " + (bleDevice.name || "Michi");
+        bleBtn.textContent = "Linked";
         sendBLE("HELLO");
       } catch (err) {
         bleStatus.textContent = "BLE Cancelled / Failed";
@@ -683,7 +830,7 @@
         }
       };
     } else {
-      micHint.textContent = "SpeechRecognition is unavailable in this browser. Use the text box below.";
+      micHint.textContent = "SpeechRecognition unavailable in this browser. Use the text box below.";
     }
 
     function safeStartRecognition() {
@@ -715,7 +862,7 @@
 
         if (micMode === "ptt") {
           pttBtn.style.display = "block";
-          micHint.textContent = "Hold button (or Spacebar) to speak, release to send. Locked during replies.";
+          micHint.textContent = "Hold button [or Spacebar] to speak, release to send. Locked during replies.";
           if (appState === STATE.LISTENING) setAppState(STATE.IDLE);
         } else if (micMode === "wake") {
           pttBtn.style.display = "none";
@@ -736,7 +883,7 @@
       if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
       isHoldingPtt = true;
       pttBtn.classList.add("holding");
-      pttBtn.textContent = "LISTENING... RELEASE TO SEND";
+      pttBtn.textContent = "LISTENING // RELEASE TO SEND";
       safeStartRecognition();
     }
 
@@ -745,7 +892,7 @@
       if (!isHoldingPtt) return;
       isHoldingPtt = false;
       pttBtn.classList.remove("holding");
-      pttBtn.textContent = "HOLD TO TALK (OR HOLD SPACEBAR)";
+      pttBtn.textContent = "HOLD TO TALK [SPACEBAR]";
       setTimeout(() => {
         if (!isHoldingPtt && appState === STATE.LISTENING) {
           try { recognition.stop(); } catch (err) {}
