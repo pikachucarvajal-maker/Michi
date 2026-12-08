@@ -104,11 +104,6 @@
       border-color: var(--accent);
       color: #ff8fa3;
     }
-    button.ok-btn {
-      background: #163835;
-      border-color: var(--ok);
-      color: var(--ok);
-    }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     /* Speaker Selector Pills */
@@ -186,7 +181,7 @@
       font-size: 0.84rem;
     }
 
-    input[type="text"], input[type="url"], textarea {
+    input[type="text"], textarea {
       width: 100%;
       background: #0e1118;
       border: 1px solid var(--border);
@@ -266,6 +261,7 @@
         <span class="pill"><span id="bleDot" class="dot"></span><span id="bleStatus">BLE Disconnected</span></span>
         <span class="pill"><span id="stateDot" class="dot"></span><span id="stateLabel">IDLE</span></span>
         <span class="pill" id="pitchPill" style="display:none;">Pitch: <span id="pitchVal">--</span> Hz</span>
+        <button id="testVoiceBtn" style="padding: 4px 10px; font-size: 0.75rem;">Test Voice</button>
       </div>
     </div>
 
@@ -340,22 +336,7 @@
       </label>
     </div>
 
-    <!-- 5. Backend & Voice Settings -->
-    <div class="card">
-      <strong style="font-size: 0.88rem;">Backend &amp; Voice Settings</strong>
-      <label class="field">Cloudflare Worker URL
-        <input type="url" id="workerUrlInput" placeholder="https://your-worker.workers.dev" />
-      </label>
-      <label class="field">Optional Fish Audio / TTS Proxy URL (blank = phone voice)
-        <input type="url" id="ttsUrlInput" placeholder="https://your-tts-proxy.workers.dev/tts" />
-      </label>
-      <div class="row" style="margin-top: 10px;">
-        <button id="saveCfgBtn" class="ok-btn" style="flex: 1;">Save Settings</button>
-        <button id="testVoiceBtn">Test Voice</button>
-      </div>
-    </div>
-
-    <!-- 6. 22-Expression Test Pad -->
+    <!-- 5. 22-Expression Test Pad -->
     <div class="card">
       <strong style="font-size: 0.88rem;">22-Expression OLED / LED Pad</strong>
       <div id="exprGrid" class="expr-grid"></div>
@@ -364,8 +345,11 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTS & STRICT STATE MACHINE
+    // 1. HARDCODED ENDPOINTS & CONSTANTS
     // =========================================================================
+    const DEFAULT_WORKER_URL = "https://your-worker.workers.dev";
+    const DEFAULT_TTS_URL    = ""; // Set your Fish Audio / TTS proxy URL here, or leave "" for phone voice
+
     const NUS_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
     const NUS_RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 
@@ -427,11 +411,7 @@
     const chatBox           = document.getElementById("chatBox");
     const memCount          = document.getElementById("memCount");
     const pinnedMemoryInput = document.getElementById("pinnedMemoryInput");
-    const workerUrlInput    = document.getElementById("workerUrlInput");
-    const ttsUrlInput       = document.getElementById("ttsUrlInput");
 
-    workerUrlInput.value    = localStorage.getItem("michi_worker_url") || "";
-    ttsUrlInput.value       = localStorage.getItem("michi_tts_url") || "";
     pinnedMemoryInput.value = localStorage.getItem("adachi_pinned_memory") || "";
 
     function setAppState(nextState) {
@@ -447,7 +427,6 @@
         stateDot.classList.add("speaking");
       }
 
-      // Update PTT visual lock state
       if (nextState === STATE.THINKING || nextState === STATE.SPEAKING) {
         pttBtn.classList.remove("holding");
         pttBtn.classList.add("locked");
@@ -491,7 +470,6 @@
       }
     });
 
-    // Optional lightweight pitch tracker to help distinguish higher vs. lower voices
     let audioCtx = null;
     let analyser = null;
     let micStream = null;
@@ -499,8 +477,7 @@
     let lastSpeakerPitchBaseline = null;
 
     async function ensurePitchAnalyser() {
-      if (!pitchDetectToggle.checked) return;
-      if (analyser) return;
+      if (!pitchDetectToggle.checked || analyser) return;
       try {
         micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -641,8 +618,8 @@
     if (SpeechRec) {
       recognition = new SpeechRec();
       recognition.lang = "en-US";
-      recognition.continuous = false;      // Never stay open across multiple sentences
-      recognition.interimResults = false;  // Only emit finalized speech
+      recognition.continuous = false;
+      recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
@@ -659,7 +636,6 @@
       };
 
       recognition.onresult = (event) => {
-        // HARD GUARD: If already thinking or speaking, drop any late result immediately
         if (appState === STATE.THINKING || appState === STATE.SPEAKING) {
           hardStopRecognition();
           return;
@@ -669,7 +645,6 @@
         const transcript = event.results[lastIdx][0].transcript.trim();
         if (!transcript) return;
 
-        // Wake-word gate if in Wake Word mode
         if (micMode === "wake") {
           const now = Date.now();
           const hasWake = WAKE_REGEX.test(transcript);
@@ -679,7 +654,6 @@
           wakeWindowUntil = now + 6000;
         }
 
-        // Immediately kill recognition before launching the query so nothing else queues up
         hardStopRecognition();
         const pitchHint = evaluateVoiceShiftNote();
         startAdachiTurn(transcript, pitchHint);
@@ -694,7 +668,6 @@
         recActive = false;
         clearInterval(pitchSamplerInterval);
 
-        // NEVER reopen mic while thinking or speaking
         if (appState === STATE.THINKING || appState === STATE.SPEAKING) {
           return;
         }
@@ -730,14 +703,13 @@
       clearInterval(pitchSamplerInterval);
       if (!recognition) return;
       try {
-        recognition.abort(); // abort() discards buffered trailing audio immediately
+        recognition.abort();
       } catch (e) {
         try { recognition.stop(); } catch (err) {}
       }
       recActive = false;
     }
 
-    // Mode Switching
     document.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
@@ -761,7 +733,6 @@
       });
     });
 
-    // Push-to-Talk Touch, Mouse & Spacebar Controls
     function beginPttHold(e) {
       if (e) e.preventDefault();
       if (micMode !== "ptt") return;
@@ -778,7 +749,6 @@
       isHoldingPtt = false;
       pttBtn.classList.remove("holding");
       pttBtn.textContent = "HOLD TO TALK (OR HOLD SPACEBAR)";
-      // 300ms tail lets the final syllable finalize cleanly before closing recognition
       setTimeout(() => {
         if (!isHoldingPtt && appState === STATE.LISTENING) {
           try { recognition.stop(); } catch (err) {}
@@ -802,7 +772,6 @@
       }
     });
 
-    // Emergency Stop / Shut Up Button (Aborts network + cuts off audio immediately)
     document.getElementById("stopAllBtn").addEventListener("click", () => {
       activeTurnToken++;
       isHoldingPtt = false;
@@ -829,7 +798,6 @@
     // 5. SINGLE-FLIGHT TURN EXECUTION (WORKER + MULTI-BEAT TTS)
     // =========================================================================
     async function startAdachiTurn(rawTranscript, pitchHint = "") {
-      // Prevent any concurrent turn from starting
       if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
 
       const myToken = ++activeTurnToken;
@@ -848,7 +816,7 @@
 
       try {
         const beats = await fetchAdachiBeats(taggedUserMessage, activeAbortController.signal);
-        if (myToken !== activeTurnToken) return; // Aborted while thinking
+        if (myToken !== activeTurnToken) return;
 
         const combinedReply = beats.map((b) => b.text).join(" ");
         memoryTurns.push({ role: "assistant", content: combinedReply });
@@ -865,7 +833,7 @@
       } catch (err) {
         if (err.name !== "AbortError" && myToken === activeTurnToken) {
           sendBLE("GLITCH");
-          appendMessage("adachi", "System", "Connection error—check Worker URL or internet.");
+          appendMessage("adachi", "System", "Connection error—check DEFAULT_WORKER_URL in index.html.");
         }
       } finally {
         if (myToken === activeTurnToken) {
@@ -886,12 +854,7 @@
     }
 
     async function fetchAdachiBeats(latestMessage, signal) {
-      const workerUrl = workerUrlInput.value.trim();
-      if (!workerUrl) {
-        return [{ text: "Put your Cloudflare Worker URL in settings first, genius.", expr: "SUS" }];
-      }
-
-      const res = await fetch(workerUrl, {
+      const res = await fetch(DEFAULT_WORKER_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal,
@@ -922,9 +885,8 @@
     }
 
     function speakBeat(text, token) {
-      const ttsUrl = ttsUrlInput.value.trim();
-      if (ttsUrl) {
-        return playRemoteTTS(ttsUrl, text, token).catch(() => playPhoneTTS(text, token));
+      if (DEFAULT_TTS_URL) {
+        return playRemoteTTS(DEFAULT_TTS_URL, text, token).catch(() => playPhoneTTS(text, token));
       }
       return playPhoneTTS(text, token);
     }
@@ -973,7 +935,6 @@
           resolve();
         };
 
-        // Watchdog guarantees speechSynthesis never deadlocks the mic lock on mobile
         const watchdog = setTimeout(finish, Math.max(2400, text.length * 85 + 1600));
         utter.onend = finish;
         utter.onerror = finish;
@@ -1017,7 +978,6 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    // Restore saved messages
     memoryTurns.forEach((m) => {
       const match = m.content.match(/^\[([^\]]+)\]:\s*(.*)$/);
       if (m.role === "user" && match) {
@@ -1046,13 +1006,6 @@
 
     pinnedMemoryInput.addEventListener("input", () => {
       localStorage.setItem("adachi_pinned_memory", pinnedMemoryInput.value);
-    });
-
-    document.getElementById("saveCfgBtn").addEventListener("click", () => {
-      localStorage.setItem("michi_worker_url", workerUrlInput.value.trim());
-      localStorage.setItem("michi_tts_url", ttsUrlInput.value.trim());
-      localStorage.setItem("adachi_pinned_memory", pinnedMemoryInput.value);
-      alert("Settings saved!");
     });
 
     document.getElementById("testVoiceBtn").addEventListener("click", () => {
