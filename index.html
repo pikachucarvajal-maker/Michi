@@ -3,26 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MICHI SOCIETY // LITTLE ADACHI [Y2K GOTH OS]</title>
+  <title>ASCENSION.exe // LITTLE ADACHI — CYBER ANGEL</title>
   <style>
     :root {
-      --bg: #07060a;
-      --bg-grad: radial-gradient(circle at 50% -10%, #240b1c 0%, #0d0914 45%, #07060a 100%);
-      --card: rgba(16, 13, 24, 0.9);
-      --card-2: #191326;
-      --chrome-border: #5a5270;
-      --chrome-hi: #d8d2e8;
-      --chrome-lo: #231d33;
-      --text: #f3effc;
-      --muted: #9a8fb3;
-      --crimson: #ff1e56;
-      --crimson-glow: rgba(255, 30, 86, 0.35);
-      --violet: #b537f2;
-      --violet-glow: rgba(181, 55, 242, 0.3);
-      --silver: #c8d0e0;
-      --ok: #38f2c8;
-      --warn: #ff9f1c;
-      --blue: #7b61ff;
+      --void: #050507;
+      --panel: rgba(11, 11, 15, 0.92);
+      --panel-2: #121218;
+      --line: rgba(255, 255, 255, 0.22);
+      --line-strong: rgba(255, 255, 255, 0.68);
+      --ink: #f7f7f9;
+      --dim: #9b9ba6;
+      --reticle: #e62429;
+      --reticle-glow: rgba(230, 36, 41, 0.35);
+      --glitch-cyan: #7ce8ff;
+      --glitch-violet: #b69cff;
+      --ok: #5ef2c8;
+      --warn: #ffb84d;
+      --speaking: #ff4d6d;
     }
 
     * {
@@ -33,10 +30,9 @@
     body {
       margin: 0;
       padding: 14px;
-      font-family: "Courier New", Courier, "Lucida Console", monospace;
-      background: var(--bg);
-      background-image: var(--bg-grad);
-      color: var(--text);
+      font-family: "Courier New", Courier, monospace;
+      background: var(--void);
+      color: var(--ink);
       display: flex;
       justify-content: center;
       min-height: 100vh;
@@ -44,17 +40,23 @@
       overflow-x: hidden;
     }
 
-    /* Subtle Y2K CRT scanline & grid overlay */
+    /* Grainy CRT scanlines + chromatic angel aura */
     body::before {
       content: "";
       position: fixed;
       inset: 0;
       pointer-events: none;
+      z-index: 40;
       background:
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(181, 55, 242, 0.03) 1px, transparent 1px);
-      background-size: 100% 3px, 24px 24px;
-      z-index: 50;
+        radial-gradient(circle at 78% 14%, rgba(182, 156, 255, 0.09), transparent 36%),
+        radial-gradient(circle at 22% 72%, rgba(124, 232, 255, 0.07), transparent 40%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.035) 0px,
+          rgba(255, 255, 255, 0.035) 1px,
+          transparent 1px,
+          transparent 3px
+        );
     }
 
     .app {
@@ -62,50 +64,87 @@
       max-width: 540px;
       display: flex;
       flex-direction: column;
-      gap: 13px;
-      padding-bottom: 52px;
+      gap: 14px;
+      padding-bottom: 56px;
       position: relative;
       z-index: 1;
     }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--chrome-border);
-      border-radius: 4px 14px 4px 14px;
+    /* Cyber Angel / Angel & Light panel framing */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
       padding: 14px;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.8),
-        0 8px 24px rgba(0, 0, 0, 0.65);
       position: relative;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
     }
 
-    .card::after {
-      content: "†";
+    /* Red targeting bracket on top-left corner */
+    .panel::before {
+      content: "";
       position: absolute;
-      top: 6px;
-      right: 10px;
-      font-size: 0.72rem;
-      color: rgba(255, 30, 86, 0.45);
+      top: -1px;
+      left: -1px;
+      width: 14px;
+      height: 14px;
+      border-top: 1.5px solid var(--reticle);
+      border-left: 1.5px solid var(--reticle);
       pointer-events: none;
     }
 
-    h1 {
-      margin: 0;
-      font-size: 1.08rem;
-      letter-spacing: 1.2px;
+    /* 4-point red star / spire accent on top-right corner */
+    .panel::after {
+      content: "✦";
+      position: absolute;
+      top: 5px;
+      right: 9px;
+      font-size: 0.78rem;
+      color: var(--reticle);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .header-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.64rem;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      background: linear-gradient(90deg, #ffffff 0%, #c8d0e0 45%, #ff4d7d 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      text-shadow: 0 0 16px rgba(255, 30, 86, 0.25);
+      color: var(--dim);
+      margin-bottom: 6px;
+    }
+
+    .title-block {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .serif-title {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.65rem;
+      font-weight: 400;
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.16);
+    }
+
+    .serif-title .italic-wing {
+      font-style: italic;
+      display: block;
+      margin-left: 28px;
+      color: #e8e6f0;
     }
 
     .sub {
-      margin: 4px 0 0;
-      font-size: 0.74rem;
-      color: var(--muted);
-      letter-spacing: 0.2px;
+      margin: 6px 0 0;
+      font-size: 0.72rem;
+      color: var(--dim);
+      line-height: 1.35;
     }
 
     .row {
@@ -119,26 +158,23 @@
       justify-content: space-between;
     }
 
-    .pill {
+    .status-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 10px;
-      border-radius: 3px 9px 3px 9px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
+      padding: 5px 9px;
+      border: 1px solid var(--line);
+      background: #08080b;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      background: linear-gradient(180deg, #211933 0%, #120e1c 100%);
-      border: 1px solid var(--chrome-border);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: #5b526e;
+      background: #555562;
     }
 
     .dot.ok {
@@ -147,64 +183,85 @@
     }
 
     .dot.listening {
-      background: var(--crimson);
-      box-shadow: 0 0 10px var(--crimson);
+      background: var(--reticle);
+      box-shadow: 0 0 9px var(--reticle);
     }
 
     .dot.thinking {
       background: var(--warn);
-      box-shadow: 0 0 9px var(--warn);
+      box-shadow: 0 0 8px var(--warn);
     }
 
     .dot.speaking {
-      background: var(--violet);
-      box-shadow: 0 0 10px var(--violet);
+      background: var(--glitch-cyan);
+      box-shadow: 0 0 9px var(--glitch-cyan);
     }
 
     button {
-      border: 1px solid var(--chrome-border);
-      background: linear-gradient(180deg, #261d3b 0%, #151022 100%);
-      color: var(--text);
-      padding: 9px 13px;
-      border-radius: 3px 10px 3px 10px;
-      font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.6px;
+      font-family: "Courier New", Courier, monospace;
+      background: #0b0b0f;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 8px 11px;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       cursor: pointer;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        0 3px 10px rgba(0, 0, 0, 0.5);
-      transition: transform 0.06s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.05s ease;
     }
 
     button:hover {
-      border-color: var(--chrome-hi);
+      border-color: var(--line-strong);
+      background: #15151d;
     }
 
     button:active {
-      transform: scale(0.97);
+      transform: translateY(1px);
     }
 
     button.primary {
-      background: linear-gradient(135deg, #ff1e56 0%, #8a1240 100%);
-      border-color: #ff6b93;
-      color: #fff;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.3),
-        0 0 16px var(--crimson-glow);
+      background: var(--ink);
+      color: var(--void);
+      border-color: var(--ink);
+      font-weight: 700;
+    }
+
+    button.primary:hover {
+      background: #e2e2ea;
+      border-color: var(--reticle);
+      box-shadow: 0 0 14px var(--reticle-glow);
     }
 
     button.stop-btn {
-      background: linear-gradient(180deg, #3b0d1b 0%, #1f070f 100%);
-      border-color: var(--crimson);
-      color: #ff85a5;
+      border-color: rgba(230, 36, 41, 0.75);
+      color: #ff8a8e;
+      background: rgba(230, 36, 41, 0.08);
+    }
+
+    button.stop-btn:hover {
+      background: rgba(230, 36, 41, 0.22);
+      color: #ffffff;
     }
 
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .section-label {
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 700;
     }
 
     .speaker-grid {
@@ -216,18 +273,18 @@
 
     .spk-btn {
       padding: 8px 5px;
-      font-size: 0.73rem;
-      text-align: center;
+      font-size: 0.7rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     .spk-btn.active {
-      background: linear-gradient(135deg, #b537f2 0%, #5b189a 100%);
-      border-color: #e4a8ff;
-      color: #ffffff;
-      box-shadow: 0 0 14px var(--violet-glow);
+      background: var(--ink);
+      color: var(--void);
+      border-color: var(--ink);
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px var(--void), 0 0 0 1px var(--reticle);
     }
 
     .mode-grid {
@@ -239,46 +296,54 @@
 
     .mode-btn {
       padding: 8px 6px;
-      font-size: 0.72rem;
+      font-size: 0.69rem;
     }
 
     .mode-btn.active {
-      background: linear-gradient(135deg, #ff1e56 0%, #7d1139 100%);
-      border-color: #ff7597;
-      color: #fff;
-      box-shadow: 0 0 14px var(--crimson-glow);
+      background: var(--ink);
+      color: var(--void);
+      border-color: var(--ink);
+      font-weight: 700;
     }
 
     #pttBtn {
       width: 100%;
-      padding: 21px 14px;
-      margin-top: 11px;
-      font-size: 0.9rem;
-      letter-spacing: 1px;
-      border-radius: 4px 16px 4px 16px;
-      background: linear-gradient(180deg, #211226 0%, #100914 100%);
-      border: 1.5px solid var(--crimson);
-      color: #ffccd9;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 160, 185, 0.2),
-        0 0 18px rgba(255, 30, 86, 0.22);
+      padding: 20px 14px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      background: #08080c;
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      position: relative;
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
     }
 
+    #pttBtn::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      right: -1px;
+      width: 12px;
+      height: 12px;
+      border-bottom: 1.5px solid var(--reticle);
+      border-right: 1.5px solid var(--reticle);
+    }
+
     #pttBtn.holding {
-      background: linear-gradient(135deg, #ff1e56 0%, #9e0b38 100%);
-      border-color: #ffffff;
-      color: #ffffff;
-      box-shadow: 0 0 28px var(--crimson-glow);
+      background: var(--ink);
+      color: var(--void);
+      border-color: var(--ink);
+      box-shadow: 0 0 22px rgba(255, 255, 255, 0.25);
     }
 
     #pttBtn.locked {
       border-color: var(--warn);
       color: var(--warn);
-      background: linear-gradient(180deg, #261b0c 0%, #140e06 100%);
-      box-shadow: 0 0 14px rgba(255, 159, 28, 0.22);
+      background: #141008;
     }
 
     .toggle-row {
@@ -287,46 +352,44 @@
       align-items: center;
       gap: 10px;
       padding: 9px 0;
-      border-top: 1px dashed rgba(154, 143, 179, 0.28);
+      border-top: 1px dashed rgba(255, 255, 255, 0.16);
       margin-top: 9px;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
     }
 
     input[type="checkbox"] {
-      accent-color: var(--crimson);
-      width: 17px;
-      height: 17px;
+      accent-color: var(--reticle);
+      width: 16px;
+      height: 16px;
       cursor: pointer;
     }
 
     input[type="text"],
     textarea {
       width: 100%;
-      background: #09070e;
-      border: 1px solid var(--chrome-border);
-      color: var(--text);
-      padding: 9px 11px;
-      border-radius: 3px 9px 3px 9px;
-      font-size: 0.8rem;
-      font-family: inherit;
+      background: #060609;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 9px 10px;
+      font-size: 0.78rem;
+      font-family: "Courier New", Courier, monospace;
       margin-top: 5px;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
     }
 
     input[type="text"]:focus,
     textarea:focus {
       outline: none;
-      border-color: var(--crimson);
-      box-shadow: 0 0 10px rgba(255, 30, 86, 0.25);
+      border-color: var(--line-strong);
+      box-shadow: 0 0 0 1px rgba(230, 36, 41, 0.45);
     }
 
     label.field {
       display: block;
-      font-size: 0.72rem;
-      color: var(--muted);
-      margin-top: 9px;
+      font-size: 0.66rem;
+      color: var(--dim);
+      margin-top: 10px;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
     }
 
     .chat-box {
@@ -340,33 +403,32 @@
     }
 
     .msg {
-      padding: 8px 11px;
-      border-radius: 3px 10px 3px 10px;
-      font-size: 0.8rem;
-      line-height: 1.4;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      line-height: 1.42;
+      border: 1px solid var(--line);
     }
 
     .msg.user {
-      background: linear-gradient(135deg, #1f1933 0%, #151124 100%);
-      border: 1px solid #493d69;
+      background: #101118;
+      border-color: rgba(124, 232, 255, 0.35);
       align-self: flex-end;
       max-width: 86%;
     }
 
     .msg.adachi {
-      background: linear-gradient(135deg, #2b0f1c 0%, #170911 100%);
-      border: 1px solid #781d3c;
+      background: #150b0e;
+      border-color: rgba(230, 36, 41, 0.55);
       align-self: flex-start;
       max-width: 90%;
-      box-shadow: 0 0 12px rgba(255, 30, 86, 0.12);
     }
 
     .msg .tag {
       display: block;
-      font-size: 0.65rem;
-      color: #c7b8e8;
+      font-size: 0.62rem;
+      color: var(--dim);
       font-weight: 700;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       margin-bottom: 3px;
     }
@@ -374,111 +436,133 @@
     .expr-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      gap: 5px;
       margin-top: 9px;
     }
 
     .expr-btn {
       padding: 7px 4px;
-      font-size: 0.68rem;
-      letter-spacing: 0.4px;
+      font-size: 0.65rem;
+      letter-spacing: 0.06em;
     }
 
     .expr-btn:hover {
-      border-color: var(--crimson);
-      color: #ff9eb8;
+      border-color: var(--reticle);
+      color: #ffffff;
+    }
+
+    .footer-sig {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.6rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.38);
+      padding: 0 2px;
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="card">
-      <div class="row between">
+    <div class="panel">
+      <div class="header-meta">
+        <span>SERVE / PROTECT / SILENT</span>
+        <span>VER.7.2 // 49NEL_∞</span>
+      </div>
+      <div class="title-block">
         <div>
-          <h1>Michi Society // Little Adachi</h1>
-          <p class="sub">Y2K Cyber-Goth Turn-Locked Voice &amp; BLE Controller</p>
+          <h1 class="serif-title">Cyber <span class="italic-wing">Angel</span></h1>
+          <p class="sub">ASCENSION.exe // Little Adachi Sweater Link</p>
         </div>
-        <button id="bleBtn" class="primary">Connect Sweater</button>
+        <button id="bleBtn" class="primary">Link ↘</button>
       </div>
       <div class="row" style="margin-top: 11px;">
-        <span class="pill"><span id="bleDot" class="dot"></span><span id="bleStatus">BLE Disconnected</span></span>
-        <span class="pill"><span id="stateDot" class="dot"></span><span id="stateLabel">IDLE</span></span>
-        <span class="pill" id="pitchPill" style="display:none;">Pitch: <span id="pitchVal">--</span> Hz</span>
-        <button id="testVoiceBtn" style="padding: 5px 10px; font-size: 0.7rem;">Test Fish Voice</button>
+        <span class="status-chip"><span id="bleDot" class="dot"></span><span id="bleStatus">BLE OFFLINE</span></span>
+        <span class="status-chip"><span id="stateDot" class="dot"></span><span id="stateLabel">IDLE</span></span>
+        <span class="status-chip" id="pitchPill" style="display:none;"><span id="pitchVal">--</span> HZ</span>
+        <button id="testVoiceBtn" style="padding: 5px 9px; font-size: 0.66rem;">Test Voice</button>
       </div>
     </div>
 
-    <div class="card">
-      <div class="row between">
-        <strong style="font-size: 0.82rem; letter-spacing: 0.7px; text-transform: uppercase;">Active Speaker Tag</strong>
-        <button id="renameSpkBtn" style="padding: 4px 9px; font-size: 0.68rem;">Rename Active</button>
+    <div class="panel">
+      <div class="section-head">
+        <span class="section-label">Active Speaker</span>
+        <button id="renameSpkBtn" style="padding: 3px 8px; font-size: 0.64rem;">Rename</button>
       </div>
-      <p class="sub">Tags each turn so Adachi tracks who said what in the room.</p>
+      <p class="sub">Speaker tag passed to Adachi for multi-voice tracking.</p>
       <div class="speaker-grid" id="speakerGrid"></div>
 
       <div class="toggle-row">
         <div>
-          <strong>Auto-Detect Voice Switch (Pitch Hint)</strong>
-          <div class="sub">Flags noticeably higher/lower vocal pitch shifts</div>
+          <strong>Pitch Shift Sensor</strong>
+          <div class="sub">Notes sharp vocal pitch changes between turns</div>
         </div>
         <input type="checkbox" id="pitchDetectToggle" />
       </div>
     </div>
 
-    <div class="card">
-      <div class="row between">
-        <strong style="font-size: 0.82rem; letter-spacing: 0.7px; text-transform: uppercase;">Mic Mode // Anti-Stacking</strong>
-        <button id="stopAllBtn" class="stop-btn" style="padding: 5px 10px; font-size: 0.7rem;">Stop / Shut Up</button>
+    <div class="panel">
+      <div class="section-head">
+        <span class="section-label">Input Channel // Turn-Lock</span>
+        <button id="stopAllBtn" class="stop-btn" style="padding: 4px 9px; font-size: 0.65rem;">Kill / Mute</button>
       </div>
 
       <div class="mode-grid">
-        <button class="mode-btn active" data-mode="ptt">Push to Talk</button>
+        <button class="mode-btn active" data-mode="ptt">Push-To-Talk</button>
         <button class="mode-btn" data-mode="wake">Wake Word</button>
         <button class="mode-btn" data-mode="auto">Auto Turn</button>
       </div>
 
-      <button id="pttBtn">HOLD TO TALK [SPACEBAR]</button>
+      <button id="pttBtn">HOLD TO TRANSMIT [SPACE]</button>
       <p id="micHint" class="sub" style="margin-top: 8px;">
-        Hold to speak, release to send. Mic stays locked until Adachi finishes speaking.
+        Hold to speak, release to send. Locked while Adachi thinks &amp; speaks.
       </p>
 
       <div class="toggle-row">
         <div>
-          <strong>Crowd / Multi-Person Prompt</strong>
-          <div class="sub">Expects back-to-back speakers in the same space</div>
+          <strong>Crowd / Room Mode</strong>
+          <div class="sub">Adachi expects multiple people talking in sequence</div>
         </div>
         <input type="checkbox" id="crowdToggle" checked />
       </div>
 
       <div class="toggle-row">
         <div>
-          <strong>Idle Patrol Autonomy</strong>
-          <div class="sub">Random glances &amp; expressions every 4.5–7.5s while idle</div>
+          <strong>Idle Patrol Loop</strong>
+          <div class="sub">Ambient glances &amp; expressions every 4.5–7.5s</div>
         </div>
         <input type="checkbox" id="patrolToggle" checked />
       </div>
 
       <form id="textForm" class="row" style="margin-top: 10px;">
-        <input type="text" id="textInput" placeholder="Type as active speaker..." style="flex: 1; margin-top: 0;" />
+        <input type="text" id="textInput" placeholder="Type message as active speaker..." style="flex: 1; margin-top: 0;" />
         <button type="submit">Send</button>
       </form>
     </div>
 
-    <div class="card">
-      <div class="row between">
-        <strong style="font-size: 0.82rem; letter-spacing: 0.7px; text-transform: uppercase;">Memory Log (<span id="memCount">0</span>/12)</strong>
-        <button id="clearMemBtn" style="padding: 5px 10px; font-size: 0.69rem;">Purge Log</button>
+    <div class="panel">
+      <div class="section-head">
+        <span class="section-label">Log Buffer (<span id="memCount">0</span>/12)</span>
+        <button id="clearMemBtn" style="padding: 3px 8px; font-size: 0.64rem;">Wipe</button>
       </div>
       <div id="chatBox" class="chat-box"></div>
 
-      <label class="field">Pinned Context / Long-Term Note
-        <textarea id="pinnedMemoryInput" rows="2" placeholder="e.g., Victor is wearing the sweater at the UW DXARTS show. Guest 1 is his friend."></textarea>
+      <label class="field">Pinned Context // Serial Note
+        <textarea id="pinnedMemoryInput" rows="2" placeholder="e.g., Victor wearing the Michi sweater. Guest 1 next to him."></textarea>
       </label>
     </div>
 
-    <div class="card">
-      <strong style="font-size: 0.82rem; letter-spacing: 0.7px; text-transform: uppercase;">22-Expression Matrix</strong>
+    <div class="panel">
+      <div class="section-head">
+        <span class="section-label">22-Expression Matrix</span>
+        <span style="font-size: 0.64rem; color: var(--dim);">OLED + 3-LED</span>
+      </div>
       <div id="exprGrid" class="expr-grid"></div>
+    </div>
+
+    <div class="footer-sig">
+      <span>MICHI SOCIETY // 000 000</span>
+      <span>SYSTEM ANGEL // ONLINE</span>
     </div>
   </div>
 
@@ -582,12 +666,12 @@
         pttBtn.classList.remove("holding");
         pttBtn.classList.add("locked");
         pttBtn.textContent = nextState === STATE.THINKING
-          ? "ADACHI THINKING // MIC LOCKED"
-          : "ADACHI SPEAKING // MIC LOCKED";
+          ? "PROCESSING // MIC LOCKED"
+          : "SPEAKING // MIC LOCKED";
       } else {
         pttBtn.classList.remove("locked");
         if (!isHoldingPtt) {
-          pttBtn.textContent = "HOLD TO TALK [SPACEBAR]";
+          pttBtn.textContent = "HOLD TO TRANSMIT [SPACE]";
         }
       }
     }
@@ -601,7 +685,7 @@
         btn.addEventListener("click", () => {
           activeSpeakerIdx = idx;
           renderSpeakers();
-          document.getElementById("textInput").placeholder = `Type as ${speakers[activeSpeakerIdx]}...`;
+          document.getElementById("textInput").placeholder = `Type message as ${speakers[activeSpeakerIdx]}...`;
         });
         speakerGrid.appendChild(btn);
       });
@@ -704,7 +788,7 @@
 
     async function connectBLE() {
       try {
-        bleStatus.textContent = "Scanning...";
+        bleStatus.textContent = "SCANNING...";
         bleDevice = await navigator.bluetooth.requestDevice({
           filters: [{ namePrefix: "Michi" }],
           optionalServices: [NUS_SERVICE_UUID]
@@ -713,8 +797,8 @@
         bleDevice.addEventListener("gattserverdisconnected", () => {
           bleRxChar = null;
           bleDot.classList.remove("ok");
-          bleStatus.textContent = "BLE Disconnected";
-          bleBtn.textContent = "Reconnect";
+          bleStatus.textContent = "BLE OFFLINE";
+          bleBtn.textContent = "Link ↘";
         });
 
         const server = await bleDevice.gatt.connect();
@@ -722,11 +806,11 @@
         bleRxChar = await service.getCharacteristic(NUS_RX_UUID);
 
         bleDot.classList.add("ok");
-        bleStatus.textContent = "Linked: " + (bleDevice.name || "Michi");
-        bleBtn.textContent = "Linked";
+        bleStatus.textContent = "LINKED: " + (bleDevice.name || "MICHI");
+        bleBtn.textContent = "Online";
         sendBLE("HELLO");
       } catch (err) {
-        bleStatus.textContent = "BLE Cancelled / Failed";
+        bleStatus.textContent = "BLE ABORTED";
       }
     }
 
@@ -830,7 +914,7 @@
         }
       };
     } else {
-      micHint.textContent = "SpeechRecognition unavailable in this browser. Use the text box below.";
+      micHint.textContent = "SpeechRecognition unavailable in this browser. Use text input below.";
     }
 
     function safeStartRecognition() {
@@ -862,7 +946,7 @@
 
         if (micMode === "ptt") {
           pttBtn.style.display = "block";
-          micHint.textContent = "Hold button [or Spacebar] to speak, release to send. Locked during replies.";
+          micHint.textContent = "Hold button [or Space] to speak, release to send. Locked during replies.";
           if (appState === STATE.LISTENING) setAppState(STATE.IDLE);
         } else if (micMode === "wake") {
           pttBtn.style.display = "none";
@@ -870,7 +954,7 @@
           if (appState === STATE.IDLE) safeStartRecognition();
         } else {
           pttBtn.style.display = "none";
-          micHint.textContent = "Hands-free single-turn mode: stops listening as soon as a query starts.";
+          micHint.textContent = "Single-turn hands-free mode: stops listening as soon as a query starts.";
           if (appState === STATE.IDLE) safeStartRecognition();
         }
       });
@@ -883,7 +967,7 @@
       if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
       isHoldingPtt = true;
       pttBtn.classList.add("holding");
-      pttBtn.textContent = "LISTENING // RELEASE TO SEND";
+      pttBtn.textContent = "RECORDING // RELEASE TO SEND";
       safeStartRecognition();
     }
 
@@ -892,7 +976,7 @@
       if (!isHoldingPtt) return;
       isHoldingPtt = false;
       pttBtn.classList.remove("holding");
-      pttBtn.textContent = "HOLD TO TALK [SPACEBAR]";
+      pttBtn.textContent = "HOLD TO TRANSMIT [SPACE]";
       setTimeout(() => {
         if (!isHoldingPtt && appState === STATE.LISTENING) {
           try { recognition.stop(); } catch (err) {}
