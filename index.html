@@ -2,902 +2,1064 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Little Dude — Adachi Controller</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Michi Society — Little Adachi Controller</title>
   <style>
     :root {
-      --bg: #0e1015;
-      --panel: #161a23;
-      --panel-2: #1f2430;
-      --border: #2c3344;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #f59e0b;
-      --accent-soft: rgba(245, 158, 11, 0.14);
-      --purple: #7c3aed;
-      --red: #dc2626;
+      --bg: #0c0e13;
+      --card: #151922;
+      --card-2: #1c2230;
+      --border: #283042;
+      --text: #f0f3f9;
+      --muted: #8d97ab;
+      --accent: #e63946;
+      --accent-soft: rgba(230, 57, 70, 0.22);
+      --ok: #2ec4b6;
+      --warn: #f4a261;
+      --blue: #4ea8de;
     }
-
-    * { box-sizing: border-box; }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      margin: 0;
-      padding: 16px;
-      max-width: 760px;
-      margin-inline: auto;
-    }
-
-    .header {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
       gap: 12px;
-      margin-bottom: 14px;
+      padding-bottom: 48px;
     }
-
-    .header h2 {
-      margin: 0;
-      font-size: 20px;
-      letter-spacing: 0.3px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-
-    .badge.connected {
-      border-color: rgba(16, 185, 129, 0.45);
-      color: #6ee7b7;
-      background: rgba(16, 185, 129, 0.12);
-    }
-
-    .bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    button, input, select {
-      font-size: 14px;
-      padding: 10px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      cursor: pointer;
-      transition: transform 0.06s ease, background 0.15s ease, border-color 0.15s ease;
-    }
-
-    button:active {
-      transform: scale(0.97);
-    }
-
-    input {
-      cursor: text;
-      background: var(--panel);
-    }
-
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    button:hover, select:hover {
-      background: #282f3e;
-    }
-
-    button.primary {
-      background: var(--purple);
-      border-color: #8b5cf6;
-      font-weight: 600;
-    }
-
-    button.primary:hover {
-      background: #6d28d9;
-    }
-
-    button.mic-active {
-      background: var(--red);
-      border-color: #ef4444;
-      font-weight: 600;
-      animation: pulseMic 1.4s infinite;
-    }
-
-    @keyframes pulseMic {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
-      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
-    }
-
-    .prompt-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .prompt-row input {
-      flex: 1;
-    }
-
-    .stage-card {
-      background: var(--panel);
+    .card {
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
-      margin-bottom: 16px;
     }
-
-    .stage-top {
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.3px;
+    }
+    .sub {
+      margin: 3px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .row {
       display: flex;
+      gap: 8px;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
+      flex-wrap: wrap;
     }
+    .between { justify-content: space-between; }
 
-    .active-face {
+    .pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: var(--accent-soft);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-    }
-
-    .status-text {
-      font-size: 12px;
-      color: var(--muted);
-      text-align: right;
-    }
-
-    .beats-list {
-      display: flex;
-      flex-direction: column;
       gap: 6px;
-      min-height: 36px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--card-2);
+      border: 1px solid var(--border);
     }
-
-    .beat-item {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: 8px;
-      background: var(--panel-2);
-      border: 1px solid transparent;
-      font-size: 14px;
-      line-height: 1.4;
-      opacity: 0.65;
-      transition: all 0.15s ease;
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #646d82;
     }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.listening { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dot.thinking { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .dot.speaking { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
 
-    .beat-item.current {
-      opacity: 1;
-      border-color: rgba(245, 158, 11, 0.55);
-      background: rgba(245, 158, 11, 0.08);
+    button {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.06s ease, background 0.15s ease;
     }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.stop-btn {
+      background: #3a1820;
+      border-color: var(--accent);
+      color: #ff8fa3;
+    }
+    button.ok-btn {
+      background: #163835;
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .beat-tag {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: #2b3242;
-      color: #fcd34d;
+    /* Speaker Selector Pills */
+    .speaker-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .spk-btn {
+      padding: 8px 4px;
+      font-size: 0.78rem;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
-
-    .section-label {
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--muted);
-      margin-bottom: 8px;
+    .spk-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #081018;
+      font-weight: 700;
     }
 
-    .grid {
+    /* Mic Mode Selector */
+    .mode-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
     }
-
-    .anim-btn {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 10px 8px;
-      text-align: center;
+    .mode-btn {
+      padding: 8px 6px;
+      font-size: 0.78rem;
     }
-
-    .anim-btn.active {
+    .mode-btn.active {
+      background: var(--accent);
       border-color: var(--accent);
-      background: var(--accent-soft);
-      color: #fcd34d;
+      color: #fff;
+    }
+
+    /* Big Hold-to-Talk Button */
+    #pttBtn {
+      width: 100%;
+      padding: 22px 14px;
+      margin-top: 10px;
+      font-size: 1.02rem;
+      letter-spacing: 0.4px;
+      border-radius: 14px;
+      background: #1b202e;
+      border: 2px solid var(--accent);
+      color: #fff;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    #pttBtn.holding {
+      background: var(--accent);
+      box-shadow: 0 0 24px var(--accent-soft);
+    }
+    #pttBtn.locked {
+      border-color: var(--warn);
+      color: var(--warn);
+      background: #231f1a;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-top: 1px solid var(--border);
+      margin-top: 8px;
+      font-size: 0.84rem;
+    }
+
+    input[type="text"], input[type="url"], textarea {
+      width: 100%;
+      background: #0e1118;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      margin-top: 4px;
+    }
+    label.field {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .chat-box {
+      max-height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+      padding-right: 4px;
+    }
+    .msg {
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      line-height: 1.38;
+    }
+    .msg.user {
+      background: #202737;
+      align-self: flex-end;
+      max-width: 86%;
+    }
+    .msg.adachi {
+      background: #2a171d;
+      border: 1px solid #4c222d;
+      align-self: flex-start;
+      max-width: 90%;
+    }
+    .msg .tag {
+      display: block;
+      font-size: 0.69rem;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .expr-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .expr-btn {
+      padding: 7px 4px;
+      font-size: 0.71rem;
     }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h2>Little Dude — Adachi Controller</h2>
-    <span id="bleBadge" class="badge">BLE: Disconnected</span>
-  </div>
-
-  <div class="bar">
-    <button id="connectBtn" type="button" class="primary">Connect BLE</button>
-    <button id="micBtn" type="button">Mic: Off</button>
-    <button id="stopBtn" type="button">Stop / Idle</button>
-    <button id="clearMemBtn" type="button">Clear Memory</button>
-    <select id="idleModeSelect" title="Idle animation behavior">
-      <option value="adachi_mix" selected>Idle: Adachi Patrol</option>
-      <option value="slacker">Idle: Slacker / Bored</option>
-      <option value="strict_idle">Idle: Strict IDLE</option>
-    </select>
-  </div>
-
-  <div class="prompt-row">
-    <input id="askInput" type="text" placeholder="Speak or type to Adachi..." />
-    <button id="askBtn" type="button" class="primary">Ask</button>
-  </div>
-
-  <div class="stage-card">
-    <div class="stage-top">
-      <div id="activeFaceBadge" class="active-face">FACE: IDLE</div>
-      <div id="status" class="status-text">Ready</div>
-    </div>
-    <div id="beatsList" class="beats-list">
-      <div class="beat-item current">
-        <span class="beat-tag">IDLE</span>
-        <span>Say something or tap an expression below.</span>
+  <div class="app">
+    <!-- 1. Header & Hardware Status -->
+    <div class="card">
+      <div class="row between">
+        <div>
+          <h1>Michi Society — Little Adachi</h1>
+          <p class="sub">Turn-Locked Voice &amp; Multi-Speaker BLE Controller</p>
+        </div>
+        <button id="bleBtn" class="primary">Connect Sweater</button>
+      </div>
+      <div class="row" style="margin-top: 10px;">
+        <span class="pill"><span id="bleDot" class="dot"></span><span id="bleStatus">BLE Disconnected</span></span>
+        <span class="pill"><span id="stateDot" class="dot"></span><span id="stateLabel">IDLE</span></span>
+        <span class="pill" id="pitchPill" style="display:none;">Pitch: <span id="pitchVal">--</span> Hz</span>
       </div>
     </div>
+
+    <!-- 2. Multi-Speaker Identification -->
+    <div class="card">
+      <div class="row between">
+        <strong style="font-size: 0.88rem;">Who Is Talking Right Now?</strong>
+        <button id="renameSpkBtn" style="padding: 4px 9px; font-size: 0.74rem;">Rename Active</button>
+      </div>
+      <p class="sub">Tags each message so Adachi knows who said what in a group.</p>
+      <div class="speaker-grid" id="speakerGrid"></div>
+
+      <div class="toggle-row">
+        <div>
+          <strong>Auto-Detect Voice Switch (Pitch Hint)</strong>
+          <div class="sub">Flags when a noticeably higher/lower voice speaks</div>
+        </div>
+        <input type="checkbox" id="pitchDetectToggle" />
+      </div>
+    </div>
+
+    <!-- 3. Push-to-Talk & Anti-Stacking Mic Control -->
+    <div class="card">
+      <div class="row between">
+        <strong style="font-size: 0.88rem;">Mic Mode (Strict Anti-Stacking)</strong>
+        <button id="stopAllBtn" class="stop-btn" style="padding: 5px 10px; font-size: 0.76rem;">Stop / Shut Up</button>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-btn active" data-mode="ptt">Push to Talk</button>
+        <button class="mode-btn" data-mode="wake">Wake Word</button>
+        <button class="mode-btn" data-mode="auto">Auto Turn</button>
+      </div>
+
+      <button id="pttBtn">HOLD TO TALK (OR HOLD SPACEBAR)</button>
+      <p id="micHint" class="sub" style="margin-top: 8px;">
+        Hold to speak, release to send. Mic stays locked until Adachi finishes speaking so responses never stack.
+      </p>
+
+      <div class="toggle-row">
+        <div>
+          <strong>Crowd / Multi-Person Room Prompt</strong>
+          <div class="sub">Adachi expects different people to talk to him back-to-back</div>
+        </div>
+        <input type="checkbox" id="crowdToggle" checked />
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <strong>Idle Patrol Autonomy</strong>
+          <div class="sub">Random glances &amp; expressions every 4.5–7.5s while idle</div>
+        </div>
+        <input type="checkbox" id="patrolToggle" checked />
+      </div>
+
+      <form id="textForm" class="row" style="margin-top: 10px;">
+        <input type="text" id="textInput" placeholder="Type as active speaker..." style="flex: 1; margin-top: 0;" />
+        <button type="submit">Send</button>
+      </form>
+    </div>
+
+    <!-- 4. Conversation Log & Persistent Notes -->
+    <div class="card">
+      <div class="row between">
+        <strong style="font-size: 0.88rem;">Memory (<span id="memCount">0</span>/12 turns)</strong>
+        <button id="clearMemBtn" style="padding: 5px 10px; font-size: 0.75rem;">Clear History</button>
+      </div>
+      <div id="chatBox" class="chat-box"></div>
+
+      <label class="field">Pinned Context / Long-Term Memory Note (Always sent to Adachi)
+        <textarea id="pinnedMemoryInput" rows="2" placeholder="e.g., Victor is wearing the sweater at the UW DXARTS show. Guest 1 is his friend."></textarea>
+      </label>
+    </div>
+
+    <!-- 5. Backend & Voice Settings -->
+    <div class="card">
+      <strong style="font-size: 0.88rem;">Backend &amp; Voice Settings</strong>
+      <label class="field">Cloudflare Worker URL
+        <input type="url" id="workerUrlInput" placeholder="https://your-worker.workers.dev" />
+      </label>
+      <label class="field">Optional Fish Audio / TTS Proxy URL (blank = phone voice)
+        <input type="url" id="ttsUrlInput" placeholder="https://your-tts-proxy.workers.dev/tts" />
+      </label>
+      <div class="row" style="margin-top: 10px;">
+        <button id="saveCfgBtn" class="ok-btn" style="flex: 1;">Save Settings</button>
+        <button id="testVoiceBtn">Test Voice</button>
+      </div>
+    </div>
+
+    <!-- 6. 22-Expression Test Pad -->
+    <div class="card">
+      <strong style="font-size: 0.88rem;">22-Expression OLED / LED Pad</strong>
+      <div id="exprGrid" class="expr-grid"></div>
+    </div>
   </div>
 
-  <div class="section-label">Expressions (Tap to Test OLED)</div>
-  <div id="animGrid" class="grid"></div>
-
   <script>
-    const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-    const RX_CHAR_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
-    const TTS_ENDPOINT = "https://lelouch-ai.victormcholico.workers.dev/tts";
-    const AI_ENDPOINT = "https://lelouch-ai.victormcholico.workers.dev/";
+    // =========================================================================
+    // 1. CONSTANTS & STRICT STATE MACHINE
+    // =========================================================================
+    const NUS_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const NUS_RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 
-    const MAX_MEMORY_TURNS = 10; // Last 10 user/Adachi exchanges
-
-    const VALID_ANIMS = [
+    const EXPRESSIONS = [
       "IDLE", "HELLO", "THINK", "YES", "NO", "LOVE", "SHOCK", "CONFUSED",
       "ANGRY", "SAD", "CRY", "LAUGH", "WINK", "SUS", "SLEEPY", "DIZZY",
       "COOL", "HYPED", "SHY", "DERP", "PROUD", "GLITCH"
     ];
 
-    const IDLE_POOLS = {
-      adachi_mix: [
-        "IDLE", "IDLE", "SLEEPY", "SLEEPY", "THINK",
-        "SUS", "SUS", "CONFUSED", "COOL",
-        "WINK", "LAUGH", "DERP", "PROUD", "GLITCH"
-      ],
-      slacker: [
-        "IDLE", "IDLE", "SLEEPY", "SLEEPY", "SLEEPY", "THINK"
-      ],
-      strict_idle: [
-        "IDLE"
-      ]
+    // Hard states prevent overlapping queries or speech loops
+    const STATE = {
+      IDLE: "IDLE",
+      LISTENING: "LISTENING",
+      THINKING: "THINKING",
+      SPEAKING: "SPEAKING"
     };
 
-    const IDLE_STATUS_NOTES = {
-      IDLE: "Adachi is zoning out...",
-      SLEEPY: "Adachi is slacking off / half-asleep...",
-      THINK: "Adachi is muttering to himself...",
-      SUS: "Adachi is giving side-eye...",
-      CONFUSED: "Adachi is wondering why he's even here...",
-      COOL: "Adachi is trying to look cool...",
-      WINK: "Adachi is making a smug wink...",
-      LAUGH: "Adachi is chuckling to himself...",
-      DERP: "Adachi's braincell just buffered...",
-      PROUD: "Adachi is feeling weirdly smug...",
-      GLITCH: "Adachi's TV-world signal is flickering..."
-    };
+    let appState = STATE.IDLE;
+    let activeTurnToken = 0;         // Increments on every new turn or Stop/Abort
+    let activeAbortController = null;
+    let activeAudioEl = null;
 
-    const ADACHI_SYSTEM_INSTRUCTION = `
-You are Tohru Adachi from Persona 4, living inside an interactive smart sweater ("Little Michi").
-Personality:
-- Laid-back, cynical, sarcastic, easily bored, slacker detective energy—occasionally dropping a sharp, mocking, or unhinged remark when provoked.
-- Use the recent conversation history provided in the prompt so you remember what you just said and keep a natural, multi-turn conversation going without repeating yourself verbatim.
-- Break every reply into 3 to 5 short expressive beats so the sweater's OLED face changes dynamically as you speak!
-- Aim for 3 to 4 short, punchy sentences total (roughly 35–60 words max) so replies feel conversational and lively without dragging on.
-- Often end with a quick, cynical jab, observation, or follow-up question to keep the banter going.
-- Never break character or mention being an AI.
+    // BLE state
+    let bleDevice = null;
+    let bleRxChar = null;
+    let bleWriteQueue = Promise.resolve();
 
-Valid animations:
-IDLE, HELLO, THINK, YES, NO, LOVE, SHOCK, CONFUSED, ANGRY, SAD, CRY, LAUGH, WINK, SUS, SLEEPY, DIZZY, COOL, HYPED, SHY, DERP, PROUD, GLITCH
+    // Mic & mode state
+    let micMode = "ptt";             // "ptt" | "wake" | "auto"
+    let isHoldingPtt = false;
+    let wakeWindowUntil = 0;
+    let patrolTimer = null;
 
-Output format:
-Return ONLY valid JSON with a "beats" array of 3 to 5 objects, each with "say" and "anim":
-{"beats":[{"say":"Oh great, another brilliant idea...","anim":"SUS"},{"say":"I'm a detective, not your personal life coach.","anim":"SLEEPY"},{"say":"Though I guess complaining to a sweater is a start.","anim":"WINK"},{"say":"So what's your big plan now?","anim":"CONFUSED"}]}
-`.trim();
+    // Multi-speaker state
+    let speakers = JSON.parse(localStorage.getItem("adachi_speakers") || '["Victor", "Guest 1", "Guest 2", "Stranger"]');
+    let activeSpeakerIdx = 0;
 
-    let rxChar = null;
-    let currentAudio = null;
-    let isSpeaking = false;
-    let micEnabled = false;
-    let activeTimers = [];
-    let keepAliveInterval = null;
-    let idleCycleTimer = null;
-    let lastInteractionAt = Date.now();
-    let currentAnim = "IDLE";
-    let memoryTurns = [];
+    // Memory state
+    const MAX_MEMORY_TURNS = 12;
+    let memoryTurns = JSON.parse(localStorage.getItem("adachi_memory") || "[]");
 
-    const statusEl = document.getElementById("status");
-    const bleBadge = document.getElementById("bleBadge");
-    const activeFaceBadge = document.getElementById("activeFaceBadge");
-    const beatsListEl = document.getElementById("beatsList");
-    const connectBtn = document.getElementById("connectBtn");
-    const askInput = document.getElementById("askInput");
-    const askBtn = document.getElementById("askBtn");
-    const micBtn = document.getElementById("micBtn");
-    const stopBtn = document.getElementById("stopBtn");
-    const clearMemBtn = document.getElementById("clearMemBtn");
-    const idleModeSelect = document.getElementById("idleModeSelect");
-    const animGrid = document.getElementById("animGrid");
+    // Wake-word matcher
+    const WAKE_REGEX = /\b(adachi|a\s*dachi|odachi|achi|(little|lil|liddle)\s+(dude|dood|doot|duud|duty|duke|dew|tube|d))\b/i;
 
-    function setStatus(msg) {
-      statusEl.textContent = msg;
-    }
+    // DOM refs
+    const bleBtn            = document.getElementById("bleBtn");
+    const bleDot            = document.getElementById("bleDot");
+    const bleStatus         = document.getElementById("bleStatus");
+    const stateDot          = document.getElementById("stateDot");
+    const stateLabel        = document.getElementById("stateLabel");
+    const pttBtn            = document.getElementById("pttBtn");
+    const micHint           = document.getElementById("micHint");
+    const speakerGrid       = document.getElementById("speakerGrid");
+    const pitchDetectToggle = document.getElementById("pitchDetectToggle");
+    const pitchPill         = document.getElementById("pitchPill");
+    const pitchVal          = document.getElementById("pitchVal");
+    const crowdToggle       = document.getElementById("crowdToggle");
+    const patrolToggle      = document.getElementById("patrolToggle");
+    const chatBox           = document.getElementById("chatBox");
+    const memCount          = document.getElementById("memCount");
+    const pinnedMemoryInput = document.getElementById("pinnedMemoryInput");
+    const workerUrlInput    = document.getElementById("workerUrlInput");
+    const ttsUrlInput       = document.getElementById("ttsUrlInput");
 
-    function buildPromptWithMemory(userPrompt) {
-      if (memoryTurns.length === 0) {
-        return userPrompt;
+    workerUrlInput.value    = localStorage.getItem("michi_worker_url") || "";
+    ttsUrlInput.value       = localStorage.getItem("michi_tts_url") || "";
+    pinnedMemoryInput.value = localStorage.getItem("adachi_pinned_memory") || "";
+
+    function setAppState(nextState) {
+      appState = nextState;
+      stateLabel.textContent = nextState;
+      stateDot.className = "dot";
+
+      if (nextState === STATE.LISTENING) {
+        stateDot.classList.add("listening");
+      } else if (nextState === STATE.THINKING) {
+        stateDot.classList.add("thinking");
+      } else if (nextState === STATE.SPEAKING) {
+        stateDot.classList.add("speaking");
       }
-      const recent = memoryTurns
-        .slice(-MAX_MEMORY_TURNS)
-        .map((t, i) => `Turn ${i + 1}:\nUser: ${t.user}\nAdachi: ${t.adachi}`)
-        .join("\n\n");
 
-      return `Recent conversation history (for short-term context only):\n${recent}\n\nCurrent User message:\n${userPrompt}`;
-    }
-
-    function recordMemoryTurn(userPrompt, beats) {
-      const adachiSaid = beats
-        .map((b) => b.say)
-        .filter(Boolean)
-        .join(" ")
-        .trim();
-
-      if (!userPrompt || !adachiSaid) return;
-
-      memoryTurns.push({
-        user: userPrompt.trim(),
-        adachi: adachiSaid
-      });
-
-      if (memoryTurns.length > MAX_MEMORY_TURNS) {
-        memoryTurns = memoryTurns.slice(-MAX_MEMORY_TURNS);
+      // Update PTT visual lock state
+      if (nextState === STATE.THINKING || nextState === STATE.SPEAKING) {
+        pttBtn.classList.remove("holding");
+        pttBtn.classList.add("locked");
+        pttBtn.textContent = nextState === STATE.THINKING
+          ? "ADACHI IS THINKING... (MIC LOCKED)"
+          : "ADACHI IS SPEAKING... (MIC LOCKED)";
+      } else {
+        pttBtn.classList.remove("locked");
+        if (!isHoldingPtt) {
+          pttBtn.textContent = "HOLD TO TALK (OR HOLD SPACEBAR)";
+        }
       }
     }
 
-    function clearPerformanceTimers() {
-      activeTimers.forEach((id) => clearTimeout(id));
-      activeTimers = [];
-      if (keepAliveInterval) {
-        clearInterval(keepAliveInterval);
-        keepAliveInterval = null;
-      }
-    }
-
-    function highlightAnimButton(cmd) {
-      document.querySelectorAll(".anim-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.anim === cmd);
+    // =========================================================================
+    // 2. MULTI-SPEAKER PILLS & VOICE PITCH HINT
+    // =========================================================================
+    function renderSpeakers() {
+      speakerGrid.innerHTML = "";
+      speakers.forEach((name, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "spk-btn" + (idx === activeSpeakerIdx ? " active" : "");
+        btn.textContent = name;
+        btn.addEventListener("click", () => {
+          activeSpeakerIdx = idx;
+          renderSpeakers();
+          document.getElementById("textInput").placeholder = `Type as ${speakers[activeSpeakerIdx]}...`;
+        });
+        speakerGrid.appendChild(btn);
       });
     }
+    renderSpeakers();
 
-    async function sendAnim(animName, labelText) {
-      const cmd = VALID_ANIMS.includes((animName || "").toUpperCase())
-        ? animName.toUpperCase()
-        : "IDLE";
-
-      if (cmd !== "IDLE") {
-        lastInteractionAt = Date.now();
+    document.getElementById("renameSpkBtn").addEventListener("click", () => {
+      const current = speakers[activeSpeakerIdx];
+      const updated = prompt("Enter name for this speaker:", current);
+      if (updated && updated.trim()) {
+        speakers[activeSpeakerIdx] = updated.trim().slice(0, 18);
+        localStorage.setItem("adachi_speakers", JSON.stringify(speakers));
+        renderSpeakers();
       }
+    });
 
-      currentAnim = cmd;
-      activeFaceBadge.textContent = `FACE: ${cmd}`;
-      highlightAnimButton(cmd);
-      if (labelText) setStatus(labelText);
+    // Optional lightweight pitch tracker to help distinguish higher vs. lower voices
+    let audioCtx = null;
+    let analyser = null;
+    let micStream = null;
+    let pitchReadings = [];
+    let lastSpeakerPitchBaseline = null;
 
-      if (!rxChar) return;
+    async function ensurePitchAnalyser() {
+      if (!pitchDetectToggle.checked) return;
+      if (analyser) return;
       try {
-        const encoder = new TextEncoder();
-        await rxChar.writeValueWithoutResponse(encoder.encode(cmd));
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = audioCtx.createMediaStreamSource(micStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        src.connect(analyser);
+        pitchPill.style.display = "inline-flex";
       } catch (e) {
-        try {
-          const encoder = new TextEncoder();
-          await rxChar.writeValue(encoder.encode(cmd));
-        } catch (err) {
-          console.warn("BLE write failed:", err);
-          setStatus(`BLE write error (${cmd}): ${err.message}`);
+        console.warn("Pitch analyser mic permission skipped:", e);
+      }
+    }
+
+    function samplePitchOnce() {
+      if (!analyser || !pitchDetectToggle.checked) return;
+      const buf = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(buf);
+      const hz = autoCorrelatePitch(buf, audioCtx.sampleRate);
+      if (hz > 75 && hz < 420) {
+        pitchReadings.push(hz);
+        pitchVal.textContent = Math.round(hz);
+      }
+    }
+
+    function autoCorrelatePitch(buf, sampleRate) {
+      let rms = 0;
+      for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      rms = Math.sqrt(rms / buf.length);
+      if (rms < 0.015) return -1;
+
+      let bestOffset = -1;
+      let bestCorr = 0;
+      const minOffset = Math.floor(sampleRate / 420);
+      const maxOffset = Math.floor(sampleRate / 75);
+
+      for (let offset = minOffset; offset <= maxOffset; offset++) {
+        let corr = 0;
+        for (let i = 0; i < buf.length - offset; i++) {
+          corr += buf[i] * buf[i + offset];
+        }
+        if (corr > bestCorr) {
+          bestCorr = corr;
+          bestOffset = offset;
         }
       }
+      return bestOffset > 0 ? sampleRate / bestOffset : -1;
     }
 
-    function getNextAdachiIdleAnim() {
-      const mode = idleModeSelect ? idleModeSelect.value : "adachi_mix";
-      const pool = IDLE_POOLS[mode] || IDLE_POOLS.adachi_mix;
+    function evaluateVoiceShiftNote() {
+      if (!pitchDetectToggle.checked || pitchReadings.length === 0) return "";
+      const avgHz = pitchReadings.reduce((a, b) => a + b, 0) / pitchReadings.length;
+      pitchReadings = [];
 
-      if (pool.length === 1) return pool[0];
-
-      let candidate = pool[Math.floor(Math.random() * pool.length)];
-      let attempts = 0;
-      while (candidate === currentAnim && attempts < 6) {
-        candidate = pool[Math.floor(Math.random() * pool.length)];
-        attempts++;
+      if (lastSpeakerPitchBaseline === null) {
+        lastSpeakerPitchBaseline = avgHz;
+        return "";
       }
-      return candidate;
+      const diff = avgHz - lastSpeakerPitchBaseline;
+      lastSpeakerPitchBaseline = avgHz;
+
+      if (Math.abs(diff) >= 42) {
+        return diff > 0
+          ? " (Voice pitch shifted noticeably higher — likely a different person speaking)"
+          : " (Voice pitch shifted noticeably lower — likely a different person speaking)";
+      }
+      return "";
     }
 
-    function scheduleIdlePatrol(delayMs = 5500) {
-      if (idleCycleTimer) {
-        clearTimeout(idleCycleTimer);
-        idleCycleTimer = null;
-      }
-
-      idleCycleTimer = setTimeout(() => {
-        const elapsedSinceAction = Date.now() - lastInteractionAt;
-        if (!isSpeaking && elapsedSinceAction >= 2200) {
-          const nextIdle = getNextAdachiIdleAnim();
-          const note = IDLE_STATUS_NOTES[nextIdle] || `Idle -> ${nextIdle}`;
-          sendAnim(nextIdle, note);
-        }
-        const nextDelay = 4500 + Math.floor(Math.random() * 3000);
-        scheduleIdlePatrol(nextDelay);
-      }, delayMs);
-    }
-
-    function pickAnimationForSentence(text) {
-      const t = (text || "").toLowerCase();
-      if (/\b(hi|hello|hey|yo|sup|morning)\b/.test(t)) return "HELLO";
-      if (/\b(haha|heh|lol|hilarious|joke|funny)\b/.test(t)) return "LAUGH";
-      if (/\b(yes|yeah|yep|fine|sure|alright)\b/.test(t)) return "YES";
-      if (/\b(no|nope|never|pass|forget it)\b/.test(t)) return "NO";
-      if (/\b(love|heart|cute|crush)\b/.test(t)) return "LOVE";
-      if (/\b(what\?!|whoa|seriously|shock|unbelievable)\b/.test(t)) return "SHOCK";
-      if (/\b(sus|sketchy|lie|lying|fake|doubt)\b/.test(t)) return "SUS";
-      if (/\b(ugh|idiot|shut up|annoying|stupid|mad|angry)\b/.test(t)) return "ANGRY";
-      if (/\b(tired|sleep|drag|boring|yawn|exhausted)\b/.test(t)) return "SLEEPY";
-      if (/\b(why|how|huh|confused|what do you mean)\b/.test(t)) return "CONFUSED";
-      if (/\b(heh|wink|secret|between us)\b/.test(t)) return "WINK";
-      return "PROUD";
-    }
-
-    function normalizeBeats(parsed, fallbackPrompt) {
-      let rawBeats = [];
-
-      if (Array.isArray(parsed?.beats) && parsed.beats.length > 0) {
-        rawBeats = parsed.beats
-          .filter((b) => b && typeof b.say === "string" && b.say.trim())
-          .map((b) => ({
-            say: b.say.trim(),
-            anim: VALID_ANIMS.includes((b.anim || "").toUpperCase())
-              ? b.anim.toUpperCase()
-              : pickAnimationForSentence(b.say)
-          }));
-      } else if (typeof parsed?.say === "string" && parsed.say.trim()) {
-        const fullSay = parsed.say.trim();
-        const primaryAnim = VALID_ANIMS.includes((parsed.anim || "").toUpperCase())
-          ? parsed.anim.toUpperCase()
-          : pickAnimationForSentence(fullSay);
-
-        const parts = fullSay
-          .split(/(?<=[.!?])\s+/)
-          .map((s) => s.trim())
-          .filter(Boolean);
-
-        if (parts.length > 1) {
-          rawBeats = parts.map((part, idx) => ({
-            say: part,
-            anim: idx === 0 ? primaryAnim : pickAnimationForSentence(part)
-          }));
-        } else {
-          rawBeats = [{ say: fullSay, anim: primaryAnim }];
-        }
-      }
-
-      if (rawBeats.length === 0) {
-        const anim = pickAnimationForSentence(fallbackPrompt);
-        rawBeats = [
-          { say: "Man, what a drag...", anim: "SLEEPY" },
-          { say: "I was barely paying attention anyway.", anim: "SUS" },
-          { say: "Yeah, yeah, whatever—keep talking.", anim }
-        ];
-      }
-
-      if (rawBeats.length === 1) {
-        const closingAnim = rawBeats[0].anim === "LAUGH" ? "WINK" : "PROUD";
-        rawBeats.push({ say: "", anim: closingAnim });
-      }
-
-      return rawBeats;
-    }
-
-    function renderBeats(beats, activeIndex = 0) {
-      beatsListEl.innerHTML = "";
-      beats.forEach((b, idx) => {
-        if (!b.say) return;
-        const row = document.createElement("div");
-        row.className = "beat-item" + (idx === activeIndex ? " current" : "");
-        row.innerHTML = `<span class="beat-tag">${b.anim}</span><span>${escapeHtml(b.say)}</span>`;
-        beatsListEl.appendChild(row);
-      });
-    }
-
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    }
-
-    function beginSpeaking() {
-      isSpeaking = true;
-      lastInteractionAt = Date.now();
-      if (idleCycleTimer) {
-        clearTimeout(idleCycleTimer);
-        idleCycleTimer = null;
-      }
-      if (recognition && micEnabled) {
-        try { recognition.stop(); } catch (_) {}
-      }
-    }
-
-    function finishSpeaking() {
-      isSpeaking = false;
-      lastInteractionAt = Date.now();
-      clearPerformanceTimers();
-
-      const holdTimer = setTimeout(() => {
-        if (!isSpeaking) {
-          sendAnim("IDLE", `Ready (Memory: ${memoryTurns.length}/${MAX_MEMORY_TURNS})`);
-          scheduleIdlePatrol(4500);
-        }
-      }, 1800);
-      activeTimers.push(holdTimer);
-
-      if (recognition && micEnabled) {
-        setTimeout(() => {
-          if (micEnabled && !isSpeaking) {
-            try { recognition.start(); } catch (_) {}
-          }
-        }, 250);
-      }
-    }
-
-    function startChoreography(beats, totalDurationSec) {
-      clearPerformanceTimers();
-
-      const spokenBeats = beats.filter((b) => b.say);
-      const closingBeat = beats.find((b) => !b.say);
-
-      if (spokenBeats.length === 0) return;
-
-      const totalChars = spokenBeats.reduce((sum, b) => sum + b.say.length, 0) || 1;
-      const durationMs = Math.max(2400, (totalDurationSec || 4.0) * 1000);
-
-      let elapsedMs = 0;
-      spokenBeats.forEach((beat, idx) => {
-        const triggerAt = elapsedMs;
-        const tId = setTimeout(() => {
-          renderBeats(spokenBeats, idx);
-          sendAnim(beat.anim, `Speaking (${idx + 1}/${spokenBeats.length}) -> ${beat.anim}`);
-        }, triggerAt);
-        activeTimers.push(tId);
-
-        const sliceMs = (beat.say.length / totalChars) * durationMs;
-        elapsedMs += sliceMs;
-      });
-
-      keepAliveInterval = setInterval(() => {
-        if (isSpeaking && currentAnim && currentAnim !== "IDLE") {
-          sendAnim(currentAnim);
-        }
-      }, 1100);
-
-      if (closingBeat) {
-        const closeId = setTimeout(() => {
-          sendAnim(closingBeat.anim, `Reaction -> ${closingBeat.anim}`);
-        }, Math.max(400, durationMs - 350));
-        activeTimers.push(closeId);
-      }
-    }
-
-    async function performAdachiBeats(beats) {
-      const fullSpeech = beats
-        .map((b) => b.say)
-        .filter(Boolean)
-        .join(" ");
-
-      if (!fullSpeech) return;
-
-      clearPerformanceTimers();
-      beginSpeaking();
-      renderBeats(beats, 0);
-      await sendAnim(beats[0].anim, `Loading voice -> ${beats[0].anim}`);
-
-      try {
-        const res = await fetch(TTS_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: fullSpeech })
-        });
-
-        if (res.ok) {
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          if (currentAudio) {
-            currentAudio.pause();
-          }
-          currentAudio = new Audio(url);
-
-          currentAudio.onloadedmetadata = () => {
-            startChoreography(beats, currentAudio.duration);
-          };
-
-          currentAudio.onended = () => {
-            URL.revokeObjectURL(url);
-            finishSpeaking();
-          };
-
-          currentAudio.onerror = () => {
-            URL.revokeObjectURL(url);
-            finishSpeaking();
-          };
-
-          await currentAudio.play();
-          if (activeTimers.length === 0) {
-            const estSec = Math.max(2.6, fullSpeech.length / 15);
-            startChoreography(beats, estSec);
-          }
-          return;
-        }
-      } catch (err) {
-        console.warn("Fish Audio TTS failed, falling back to browser speech:", err);
-      }
-
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(fullSpeech);
-        utter.rate = 1.02;
-        utter.pitch = 0.96;
-        const estSec = Math.max(2.6, fullSpeech.length / 15);
-        startChoreography(beats, estSec);
-        utter.onend = () => finishSpeaking();
-        utter.onerror = () => finishSpeaking();
-        window.speechSynthesis.speak(utter);
+    pitchDetectToggle.addEventListener("change", () => {
+      if (pitchDetectToggle.checked) {
+        ensurePitchAnalyser();
       } else {
-        finishSpeaking();
+        pitchPill.style.display = "none";
       }
-    }
+    });
 
-    function localAdachiFallback(promptText) {
-      const anim = pickAnimationForSentence(promptText);
-      const lastTurn = memoryTurns[memoryTurns.length - 1];
-      if (lastTurn) {
-        return [
-          { say: "Didn't we just get into that a second ago?", anim: "SUS" },
-          { say: "My brain's already half-checked out here.", anim: "SLEEPY" },
-          { say: "Yeah, yeah, fine—keep going.", anim }
-        ];
-      }
-      return [
-        { say: "Oh man, you're really making me think right now?", anim: "SUS" },
-        { say: "I was trying to enjoy a peaceful slacker moment.", anim: "SLEEPY" },
-        { say: "Fine, let's hear it.", anim }
-      ];
-    }
-
-    async function askLittleDudeAdachi(userPrompt) {
-      clearPerformanceTimers();
-      await sendAnim("THINK", "Adachi is thinking...");
-
-      const contextualPrompt = buildPromptWithMemory(userPrompt);
-
+    // =========================================================================
+    // 3. BLUETOOTH LOW ENERGY (WEB BLUETOOTH)
+    // =========================================================================
+    async function connectBLE() {
       try {
-        const res = await fetch(AI_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: ADACHI_SYSTEM_INSTRUCTION,
-            prompt: contextualPrompt
-          })
+        bleStatus.textContent = "Scanning...";
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: "Michi" }],
+          optionalServices: [NUS_SERVICE_UUID]
         });
-        const data = await res.json();
-        const raw = typeof data.text === "string" ? data.text : JSON.stringify(data);
-        const cleaned = raw.replace(/```json|```/gi, "").trim();
-        const parsed = JSON.parse(cleaned);
-        const beats = normalizeBeats(parsed, userPrompt);
-        recordMemoryTurn(userPrompt, beats);
-        await performAdachiBeats(beats);
+
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          bleRxChar = null;
+          bleDot.classList.remove("ok");
+          bleStatus.textContent = "BLE Disconnected";
+          bleBtn.textContent = "Reconnect Sweater";
+        });
+
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService(NUS_SERVICE_UUID);
+        bleRxChar = await service.getCharacteristic(NUS_RX_UUID);
+
+        bleDot.classList.add("ok");
+        bleStatus.textContent = "Connected: " + (bleDevice.name || "Michi");
+        bleBtn.textContent = "Connected";
+        sendBLE("HELLO");
       } catch (err) {
-        console.warn("AI fallback triggered:", err);
-        const fbBeats = localAdachiFallback(userPrompt);
-        recordMemoryTurn(userPrompt, fbBeats);
-        await performAdachiBeats(fbBeats);
+        bleStatus.textContent = "BLE Cancelled / Failed";
       }
     }
 
-    connectBtn.addEventListener("click", async () => {
-      try {
-        if (!navigator.bluetooth) {
-          setStatus("Web Bluetooth is not supported in this browser.");
-          return;
-        }
-        setStatus("Scanning for Michi_Sweater_BLE...");
-        const device = await navigator.bluetooth.requestDevice({
-          filters: [{ services: [SERVICE_UUID] }],
-          optionalServices: [SERVICE_UUID]
-        });
-        const server = await device.gatt.connect();
-        const service = await server.getPrimaryService(SERVICE_UUID);
-        rxChar = await service.getCharacteristic(RX_CHAR_UUID);
-        bleBadge.textContent = `BLE: ${device.name || "Connected"}`;
-        bleBadge.classList.add("connected");
-        setStatus("Connected to sweater");
-      } catch (err) {
-        setStatus(`BLE error: ${err.message}`);
-      }
-    });
+    function sendBLE(cmd) {
+      if (!bleRxChar) return;
+      const clean = String(cmd).trim().toUpperCase();
+      const data = new TextEncoder().encode(clean + "\n");
+      bleWriteQueue = bleWriteQueue
+        .then(() => bleRxChar.writeValueWithoutResponse
+          ? bleRxChar.writeValueWithoutResponse(data)
+          : bleRxChar.writeValue(data))
+        .catch(() => {});
+    }
 
-    stopBtn.addEventListener("click", () => {
-      clearPerformanceTimers();
-      isSpeaking = false;
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio = null;
-      }
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      sendAnim("IDLE", "Stopped -> IDLE");
-      scheduleIdlePatrol(4500);
-    });
+    bleBtn.addEventListener("click", connectBLE);
 
-    clearMemBtn.addEventListener("click", () => {
-      memoryTurns = [];
-      setStatus(`Short-term memory cleared (0/${MAX_MEMORY_TURNS} turns)`);
-    });
-
-    idleModeSelect.addEventListener("change", () => {
-      const modeLabel = idleModeSelect.options[idleModeSelect.selectedIndex].text;
-      setStatus(`Switched to ${modeLabel}`);
-      if (idleModeSelect.value === "strict_idle") {
-        sendAnim("IDLE", "Strict IDLE active");
-      } else {
-        scheduleIdlePatrol(1500);
-      }
-    });
-
-    askBtn.addEventListener("click", () => {
-      const text = askInput.value.trim();
-      if (text) {
-        askInput.value = "";
-        askLittleDudeAdachi(text);
-      }
-    });
-
-    askInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        const text = askInput.value.trim();
-        if (text) {
-          askInput.value = "";
-          askLittleDudeAdachi(text);
-        }
-      }
-    });
-
-    VALID_ANIMS.forEach((anim) => {
+    const exprGrid = document.getElementById("exprGrid");
+    EXPRESSIONS.forEach((expr) => {
       const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "anim-btn";
-      btn.dataset.anim = anim;
-      btn.textContent = anim;
-      btn.addEventListener("click", () => {
-        clearPerformanceTimers();
-        sendAnim(anim, `Manual -> ${anim}`);
-        scheduleIdlePatrol(5500);
-      });
-      animGrid.appendChild(btn);
+      btn.className = "expr-btn";
+      btn.textContent = expr;
+      btn.addEventListener("click", () => sendBLE(expr));
+      exprGrid.appendChild(btn);
     });
 
+    // =========================================================================
+    // 4. SPEECH RECOGNITION WITH HARD ANTI-STACKING TURN LOCK
+    // =========================================================================
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
+    let recActive = false;
+    let pitchSamplerInterval = null;
 
     if (SpeechRec) {
       recognition = new SpeechRec();
-      recognition.continuous = true;
-      recognition.interimResults = true;
       recognition.lang = "en-US";
+      recognition.continuous = false;      // Never stay open across multiple sentences
+      recognition.interimResults = false;  // Only emit finalized speech
+      recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
-        micBtn.textContent = "Mic: On (Listening)";
-        micBtn.classList.add("mic-active");
+        recActive = true;
+        pitchReadings = [];
+        if (pitchDetectToggle.checked) {
+          ensurePitchAnalyser();
+          clearInterval(pitchSamplerInterval);
+          pitchSamplerInterval = setInterval(samplePitchOnce, 140);
+        }
+        if (appState === STATE.IDLE) {
+          setAppState(STATE.LISTENING);
+        }
       };
 
       recognition.onresult = (event) => {
-        if (isSpeaking) return;
-        const result = event.results[event.results.length - 1];
-        if (!result) return;
+        // HARD GUARD: If already thinking or speaking, drop any late result immediately
+        if (appState === STATE.THINKING || appState === STATE.SPEAKING) {
+          hardStopRecognition();
+          return;
+        }
 
-        const transcript = result[0].transcript.trim();
+        const lastIdx = event.results.length - 1;
+        const transcript = event.results[lastIdx][0].transcript.trim();
         if (!transcript) return;
 
-        askInput.value = transcript;
-
-        if (result.isFinal) {
-          askInput.value = "";
-          askLittleDudeAdachi(transcript);
+        // Wake-word gate if in Wake Word mode
+        if (micMode === "wake") {
+          const now = Date.now();
+          const hasWake = WAKE_REGEX.test(transcript);
+          if (!hasWake && now > wakeWindowUntil) {
+            return;
+          }
+          wakeWindowUntil = now + 6000;
         }
+
+        // Immediately kill recognition before launching the query so nothing else queues up
+        hardStopRecognition();
+        const pitchHint = evaluateVoiceShiftNote();
+        startAdachiTurn(transcript, pitchHint);
       };
 
-      recognition.onerror = (event) => {
-        if (event.error === "no-speech" || event.error === "aborted") return;
-        setStatus(`Mic error: ${event.error}`);
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-          micEnabled = false;
-          micBtn.textContent = "Mic: Off";
-          micBtn.classList.remove("mic-active");
-        }
+      recognition.onerror = () => {
+        recActive = false;
+        clearInterval(pitchSamplerInterval);
       };
 
       recognition.onend = () => {
-        if (micEnabled && !isSpeaking) {
+        recActive = false;
+        clearInterval(pitchSamplerInterval);
+
+        // NEVER reopen mic while thinking or speaking
+        if (appState === STATE.THINKING || appState === STATE.SPEAKING) {
+          return;
+        }
+
+        if (micMode === "ptt") {
+          if (isHoldingPtt) {
+            safeStartRecognition();
+          } else {
+            setAppState(STATE.IDLE);
+          }
+        } else if (micMode === "wake" || micMode === "auto") {
+          setAppState(STATE.IDLE);
           setTimeout(() => {
-            if (micEnabled && !isSpeaking) {
-              try { recognition.start(); } catch (_) {}
+            if (appState === STATE.IDLE && (micMode === "wake" || micMode === "auto")) {
+              safeStartRecognition();
             }
-          }, 200);
-        } else if (!micEnabled) {
-          micBtn.textContent = "Mic: Off";
-          micBtn.classList.remove("mic-active");
+          }, 260);
         }
       };
-
-      micBtn.addEventListener("click", () => {
-        if (!micEnabled) {
-          micEnabled = true;
-          try {
-            recognition.start();
-            setStatus("Listening... speak now.");
-          } catch (err) {
-            setStatus(`Mic start error: ${err.message}`);
-          }
-        } else {
-          micEnabled = false;
-          micBtn.textContent = "Mic: Off";
-          micBtn.classList.remove("mic-active");
-          try { recognition.stop(); } catch (_) {}
-          setStatus("Mic turned off.");
-        }
-      });
     } else {
-      micBtn.textContent = "Mic Unsupported";
-      micBtn.disabled = true;
+      micHint.textContent = "SpeechRecognition is unavailable in this browser. Use the text box below.";
     }
 
-    scheduleIdlePatrol(3000);
+    function safeStartRecognition() {
+      if (!recognition || recActive) return;
+      if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
+      try {
+        recognition.start();
+      } catch (e) {}
+    }
+
+    function hardStopRecognition() {
+      clearInterval(pitchSamplerInterval);
+      if (!recognition) return;
+      try {
+        recognition.abort(); // abort() discards buffered trailing audio immediately
+      } catch (e) {
+        try { recognition.stop(); } catch (err) {}
+      }
+      recActive = false;
+    }
+
+    // Mode Switching
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        micMode = btn.dataset.mode;
+        hardStopRecognition();
+
+        if (micMode === "ptt") {
+          pttBtn.style.display = "block";
+          micHint.textContent = "Hold button (or Spacebar) to speak, release to send. Locked during replies.";
+          if (appState === STATE.LISTENING) setAppState(STATE.IDLE);
+        } else if (micMode === "wake") {
+          pttBtn.style.display = "none";
+          micHint.textContent = "Say 'Adachi' or 'Little Dude' to talk. Auto-locks while he thinks & speaks.";
+          if (appState === STATE.IDLE) safeStartRecognition();
+        } else {
+          pttBtn.style.display = "none";
+          micHint.textContent = "Hands-free single-turn mode: stops listening as soon as a query starts.";
+          if (appState === STATE.IDLE) safeStartRecognition();
+        }
+      });
+    });
+
+    // Push-to-Talk Touch, Mouse & Spacebar Controls
+    function beginPttHold(e) {
+      if (e) e.preventDefault();
+      if (micMode !== "ptt") return;
+      if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
+      isHoldingPtt = true;
+      pttBtn.classList.add("holding");
+      pttBtn.textContent = "LISTENING... RELEASE TO SEND";
+      safeStartRecognition();
+    }
+
+    function endPttHold(e) {
+      if (e) e.preventDefault();
+      if (!isHoldingPtt) return;
+      isHoldingPtt = false;
+      pttBtn.classList.remove("holding");
+      pttBtn.textContent = "HOLD TO TALK (OR HOLD SPACEBAR)";
+      // 300ms tail lets the final syllable finalize cleanly before closing recognition
+      setTimeout(() => {
+        if (!isHoldingPtt && appState === STATE.LISTENING) {
+          try { recognition.stop(); } catch (err) {}
+        }
+      }, 300);
+    }
+
+    pttBtn.addEventListener("pointerdown", beginPttHold);
+    pttBtn.addEventListener("pointerup", endPttHold);
+    pttBtn.addEventListener("pointercancel", endPttHold);
+    pttBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+        if (!e.repeat) beginPttHold(e);
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space" && isHoldingPtt) {
+        endPttHold(e);
+      }
+    });
+
+    // Emergency Stop / Shut Up Button (Aborts network + cuts off audio immediately)
+    document.getElementById("stopAllBtn").addEventListener("click", () => {
+      activeTurnToken++;
+      isHoldingPtt = false;
+      hardStopRecognition();
+      if (activeAbortController) {
+        activeAbortController.abort();
+        activeAbortController = null;
+      }
+      if (activeAudioEl) {
+        activeAudioEl.pause();
+        activeAudioEl = null;
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      sendBLE("IDLE");
+      setAppState(STATE.IDLE);
+      if (micMode === "wake" || micMode === "auto") {
+        setTimeout(safeStartRecognition, 300);
+      }
+    });
+
+    // =========================================================================
+    // 5. SINGLE-FLIGHT TURN EXECUTION (WORKER + MULTI-BEAT TTS)
+    // =========================================================================
+    async function startAdachiTurn(rawTranscript, pitchHint = "") {
+      // Prevent any concurrent turn from starting
+      if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
+
+      const myToken = ++activeTurnToken;
+      hardStopRecognition();
+      setAppState(STATE.THINKING);
+      sendBLE("THINK");
+
+      const speakerName = speakers[activeSpeakerIdx] || "User";
+      const taggedUserMessage = `[${speakerName}]: ${rawTranscript}${pitchHint}`;
+
+      appendMessage("user", speakerName, rawTranscript);
+      memoryTurns.push({ role: "user", content: taggedUserMessage });
+      trimAndSaveMemory();
+
+      activeAbortController = new AbortController();
+
+      try {
+        const beats = await fetchAdachiBeats(taggedUserMessage, activeAbortController.signal);
+        if (myToken !== activeTurnToken) return; // Aborted while thinking
+
+        const combinedReply = beats.map((b) => b.text).join(" ");
+        memoryTurns.push({ role: "assistant", content: combinedReply });
+        trimAndSaveMemory();
+
+        appendMessage("adachi", "Adachi", combinedReply);
+        setAppState(STATE.SPEAKING);
+
+        for (const beat of beats) {
+          if (myToken !== activeTurnToken) return;
+          sendBLE(beat.expr);
+          await speakBeat(beat.text, myToken);
+        }
+      } catch (err) {
+        if (err.name !== "AbortError" && myToken === activeTurnToken) {
+          sendBLE("GLITCH");
+          appendMessage("adachi", "System", "Connection error—check Worker URL or internet.");
+        }
+      } finally {
+        if (myToken === activeTurnToken) {
+          activeAbortController = null;
+          sendBLE("IDLE");
+          setAppState(STATE.IDLE);
+          wakeWindowUntil = Date.now() + 6000;
+
+          if (micMode === "wake" || micMode === "auto") {
+            setTimeout(() => {
+              if (appState === STATE.IDLE && myToken === activeTurnToken) {
+                safeStartRecognition();
+              }
+            }, 350);
+          }
+        }
+      }
+    }
+
+    async function fetchAdachiBeats(latestMessage, signal) {
+      const workerUrl = workerUrlInput.value.trim();
+      if (!workerUrl) {
+        return [{ text: "Put your Cloudflare Worker URL in settings first, genius.", expr: "SUS" }];
+      }
+
+      const res = await fetch(workerUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal,
+        body: JSON.stringify({
+          message: latestMessage,
+          speaker: speakers[activeSpeakerIdx] || "User",
+          history: memoryTurns.slice(-MAX_MEMORY_TURNS),
+          pinnedMemory: pinnedMemoryInput.value.trim(),
+          crowdMode: crowdToggle.checked
+        })
+      });
+
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+
+      if (Array.isArray(data.beats) && data.beats.length > 0) {
+        return data.beats
+          .map((b) => ({
+            text: String(b.text || "").trim(),
+            expr: EXPRESSIONS.includes(String(b.expr || "").toUpperCase())
+              ? String(b.expr).toUpperCase()
+              : "IDLE"
+          }))
+          .filter((b) => b.text.length > 0);
+      }
+
+      return [{ text: String(data.reply || data.text || "..."), expr: "IDLE" }];
+    }
+
+    function speakBeat(text, token) {
+      const ttsUrl = ttsUrlInput.value.trim();
+      if (ttsUrl) {
+        return playRemoteTTS(ttsUrl, text, token).catch(() => playPhoneTTS(text, token));
+      }
+      return playPhoneTTS(text, token);
+    }
+
+    async function playRemoteTTS(ttsUrl, text, token) {
+      const res = await fetch(ttsUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      if (!res.ok) throw new Error("TTS HTTP " + res.status);
+      const blob = await res.blob();
+      if (token !== activeTurnToken) return;
+
+      const url = URL.createObjectURL(blob);
+      return new Promise((resolve) => {
+        const audio = new Audio(url);
+        activeAudioEl = audio;
+        const cleanup = () => {
+          URL.revokeObjectURL(url);
+          if (activeAudioEl === audio) activeAudioEl = null;
+          resolve();
+        };
+        audio.onended = cleanup;
+        audio.onerror = cleanup;
+        audio.play().catch(cleanup);
+      });
+    }
+
+    function playPhoneTTS(text, token) {
+      return new Promise((resolve) => {
+        if (!("speechSynthesis" in window) || token !== activeTurnToken) {
+          resolve();
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.04;
+        utter.pitch = 0.94;
+
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(watchdog);
+          resolve();
+        };
+
+        // Watchdog guarantees speechSynthesis never deadlocks the mic lock on mobile
+        const watchdog = setTimeout(finish, Math.max(2400, text.length * 85 + 1600));
+        utter.onend = finish;
+        utter.onerror = finish;
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    // =========================================================================
+    // 6. IDLE PATROL, PERSISTENT MEMORY & UI WIRING
+    // =========================================================================
+    function schedulePatrol() {
+      clearTimeout(patrolTimer);
+      const delay = 4500 + Math.random() * 3000;
+      patrolTimer = setTimeout(() => {
+        if (patrolToggle.checked && appState === STATE.IDLE && bleRxChar) {
+          const pool = ["IDLE", "IDLE", "SUS", "SLEEPY", "COOL", "DERP", "WINK"];
+          sendBLE(pool[Math.floor(Math.random() * pool.length)]);
+        }
+        schedulePatrol();
+      }, delay);
+    }
+    schedulePatrol();
+
+    function trimAndSaveMemory() {
+      if (memoryTurns.length > MAX_MEMORY_TURNS) {
+        memoryTurns = memoryTurns.slice(-MAX_MEMORY_TURNS);
+      }
+      localStorage.setItem("adachi_memory", JSON.stringify(memoryTurns));
+      memCount.textContent = String(memoryTurns.length);
+    }
+
+    function appendMessage(role, label, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = label;
+      div.appendChild(tag);
+      div.appendChild(document.createTextNode(text));
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // Restore saved messages
+    memoryTurns.forEach((m) => {
+      const match = m.content.match(/^\[([^\]]+)\]:\s*(.*)$/);
+      if (m.role === "user" && match) {
+        appendMessage("user", match[1], match[2]);
+      } else {
+        appendMessage(m.role === "user" ? "user" : "adachi", m.role === "user" ? "User" : "Adachi", m.content);
+      }
+    });
+    memCount.textContent = String(memoryTurns.length);
+
+    document.getElementById("textForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("textInput");
+      const val = input.value.trim();
+      if (!val || appState === STATE.THINKING || appState === STATE.SPEAKING) return;
+      input.value = "";
+      startAdachiTurn(val);
+    });
+
+    document.getElementById("clearMemBtn").addEventListener("click", () => {
+      memoryTurns = [];
+      localStorage.removeItem("adachi_memory");
+      chatBox.innerHTML = "";
+      memCount.textContent = "0";
+    });
+
+    pinnedMemoryInput.addEventListener("input", () => {
+      localStorage.setItem("adachi_pinned_memory", pinnedMemoryInput.value);
+    });
+
+    document.getElementById("saveCfgBtn").addEventListener("click", () => {
+      localStorage.setItem("michi_worker_url", workerUrlInput.value.trim());
+      localStorage.setItem("michi_tts_url", ttsUrlInput.value.trim());
+      localStorage.setItem("adachi_pinned_memory", pinnedMemoryInput.value);
+      alert("Settings saved!");
+    });
+
+    document.getElementById("testVoiceBtn").addEventListener("click", () => {
+      if (appState === STATE.IDLE) {
+        playPhoneTTS("Audio check. Yeah, I hear you.", activeTurnToken);
+      }
+    });
   </script>
 </body>
 </html>
