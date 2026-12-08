@@ -359,6 +359,7 @@
     let activeTurnToken = 0;
     let activeAbortController = null;
     let activeAudioEl = null;
+    let audioUnlocked = false;
 
     let bleDevice = null;
     let bleRxChar = null;
@@ -395,6 +396,27 @@
     const pinnedMemoryInput = document.getElementById("pinnedMemoryInput");
 
     pinnedMemoryInput.value = localStorage.getItem("adachi_pinned_memory") || "";
+
+    function unlockAudioOnGesture() {
+      if (audioUnlocked) return;
+      try {
+        const probe = new Audio();
+        probe.muted = true;
+        probe.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+        const p = probe.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            probe.pause();
+            audioUnlocked = true;
+          }).catch(() => {});
+        } else {
+          audioUnlocked = true;
+        }
+      } catch (_) {}
+    }
+
+    document.addEventListener("pointerdown", unlockAudioOnGesture, { passive: true });
+    document.addEventListener("keydown", unlockAudioOnGesture, { passive: true });
 
     function setAppState(nextState) {
       appState = nextState;
@@ -685,6 +707,7 @@
 
     document.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
+        unlockAudioOnGesture();
         document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         micMode = btn.dataset.mode;
@@ -708,6 +731,7 @@
 
     function beginPttHold(e) {
       if (e) e.preventDefault();
+      unlockAudioOnGesture();
       if (micMode !== "ptt") return;
       if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
       isHoldingPtt = true;
@@ -764,9 +788,6 @@
       }
     });
 
-    // =========================================================================
-    // SEQUENTIAL FISH AUDIO PLAYBACK (NO PARALLEL BURST, NO TTS FALLBACK)
-    // =========================================================================
     async function startAdachiTurn(rawTranscript, pitchHint = "") {
       if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
 
@@ -885,11 +906,11 @@
           throw new Error(`Fish Audio HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 140)}` : ""}`);
         }
 
-        const blob = await res.blob();
-        if (!blob || blob.size === 0) {
+        const buf = await res.arrayBuffer();
+        if (!buf || buf.byteLength === 0) {
           throw new Error("Fish Audio returned empty audio");
         }
-        return blob;
+        return new Blob([buf], { type: "audio/mpeg" });
       } finally {
         clearTimeout(timer);
         if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
@@ -904,6 +925,7 @@
         }
         const url = URL.createObjectURL(blob);
         const audio = new Audio();
+        audio.preload = "auto";
         activeAudioEl = audio;
 
         let settled = false;
@@ -916,15 +938,17 @@
           resolve();
         };
 
-        // Safety timer prevents a stalled mobile media element from locking the state forever
         const fallbackTimer = setTimeout(finish, 18000);
 
         audio.onended = finish;
-        audio.onerror = finish;
+        audio.onerror = () => {
+          appendMessage("adachi", "System", "Browser couldn't decode MP3 audio stream");
+          finish();
+        };
         audio.src = url;
         audio.load();
         audio.play().catch((err) => {
-          console.warn("Audio play() issue:", err);
+          appendMessage("adachi", "System", "Audio play blocked: " + (err?.message || "check media volume/gesture"));
           finish();
         });
       });
@@ -975,6 +999,7 @@
 
     document.getElementById("textForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      unlockAudioOnGesture();
       const input = document.getElementById("textInput");
       const val = input.value.trim();
       if (!val || appState === STATE.THINKING || appState === STATE.SPEAKING) return;
@@ -994,6 +1019,7 @@
     });
 
     document.getElementById("testVoiceBtn").addEventListener("click", async () => {
+      unlockAudioOnGesture();
       if (appState !== STATE.IDLE) return;
       const myToken = ++activeTurnToken;
       setAppState(STATE.SPEAKING);
