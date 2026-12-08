@@ -40,7 +40,6 @@
       overflow-x: hidden;
     }
 
-    /* Grainy CRT scanlines + chromatic angel aura */
     body::before {
       content: "";
       position: fixed;
@@ -70,7 +69,6 @@
       z-index: 1;
     }
 
-    /* Cyber Angel / Angel & Light panel framing */
     .panel {
       background: var(--panel);
       border: 1px solid var(--line);
@@ -79,7 +77,6 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
     }
 
-    /* Red targeting bracket on top-left corner */
     .panel::before {
       content: "";
       position: absolute;
@@ -92,7 +89,6 @@
       pointer-events: none;
     }
 
-    /* 4-point red star / spire accent on top-right corner */
     .panel::after {
       content: "✦";
       position: absolute;
@@ -1037,24 +1033,20 @@
       activeAbortController = new AbortController();
 
       try {
-        const beats = await fetchAdachiBeats(taggedUserMessage, activeAbortController.signal);
+        const reply = await fetchAdachiReply(taggedUserMessage, activeAbortController.signal);
         if (myToken !== activeTurnToken) return;
 
-        const combinedReply = beats.map((b) => b.text).join(" ");
-        memoryTurns.push({ role: "assistant", content: combinedReply });
+        memoryTurns.push({ role: "assistant", content: reply.text });
         trimAndSaveMemory();
 
-        appendMessage("adachi", "Adachi", combinedReply);
+        appendMessage("adachi", "Adachi", reply.text);
         setAppState(STATE.SPEAKING);
+        sendBLE(reply.expr);
 
-        for (let i = 0; i < beats.length; i++) {
-          if (myToken !== activeTurnToken) return;
-          const beat = beats[i];
-          sendBLE(beat.expr);
-          const blob = await fetchFishAudioBlob(beat.text, activeAbortController.signal);
-          if (myToken !== activeTurnToken) return;
-          await playAudioBlob(blob, myToken);
-        }
+        const blob = await fetchFishAudioBlob(reply.text, activeAbortController.signal);
+        if (myToken !== activeTurnToken) return;
+
+        await playAudioBlob(blob, myToken);
       } catch (err) {
         if (err.name !== "AbortError" && myToken === activeTurnToken) {
           sendBLE("GLITCH");
@@ -1078,7 +1070,7 @@
       }
     }
 
-    async function fetchAdachiBeats(latestMessage, signal) {
+    async function fetchAdachiReply(latestMessage, signal) {
       const res = await fetch(DEFAULT_WORKER_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1095,23 +1087,29 @@
       if (!res.ok) throw new Error("Gemini Worker HTTP " + res.status);
       const data = await res.json();
 
-      if (Array.isArray(data.beats) && data.beats.length > 0) {
-        return data.beats
-          .map((b) => ({
-            text: String(b.text || "").trim(),
-            expr: EXPRESSIONS.includes(String(b.expr || "").toUpperCase())
-              ? String(b.expr).toUpperCase()
-              : "IDLE"
-          }))
-          .filter((b) => b.text.length > 0);
+      let spokenText = "";
+      let expr = "IDLE";
+
+      if (typeof data.text === "string" && data.text.trim()) {
+        spokenText = data.text.trim();
+        expr = String(data.expr || "IDLE").toUpperCase();
+      } else if (Array.isArray(data.beats) && data.beats.length > 0) {
+        spokenText = data.beats
+          .map((b) => String(b.text || "").trim())
+          .filter(Boolean)
+          .join(" ");
+        expr = String(data.beats[0]?.expr || "IDLE").toUpperCase();
+      } else {
+        spokenText = String(data.reply || "...").trim();
       }
 
-      return [{ text: String(data.reply || data.text || "..."), expr: "IDLE" }];
+      if (!EXPRESSIONS.includes(expr)) expr = "IDLE";
+      return { text: spokenText || "...", expr };
     }
 
     async function fetchFishAudioBlob(text, parentSignal) {
       if (!DEFAULT_TTS_URL) throw new Error("DEFAULT_TTS_URL is empty");
-      if (!text) throw new Error("Empty beat text for Fish Audio");
+      if (!text) throw new Error("Empty text for Fish Audio");
 
       const controller = new AbortController();
       const onParentAbort = () => controller.abort();
@@ -1169,7 +1167,7 @@
           resolve();
         };
 
-        const fallbackTimer = setTimeout(finish, 18000);
+        const fallbackTimer = setTimeout(finish, 20000);
 
         audio.onended = finish;
         audio.onerror = () => {
@@ -1255,7 +1253,7 @@
       const myToken = ++activeTurnToken;
       setAppState(STATE.SPEAKING);
       try {
-        const blob = await fetchFishAudioBlob("Fish voice test. Yeah, I hear you.");
+        const blob = await fetchFishAudioBlob("Yeah, I can hear you fine. Let's see if we actually have anything worth talking about.");
         if (myToken === activeTurnToken) {
           await playAudioBlob(blob, myToken);
         }
