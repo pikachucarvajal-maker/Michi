@@ -1569,14 +1569,12 @@
         trimAndSaveMemory();
 
         appendMessage("adachi", "Adachi", reply.text);
-        setAppState(STATE.SPEAKING);
-        setLiveResponseBanner(reply.text, "SPEAKING");
-        sendBLE(reply.expr);
+        setLiveResponseBanner(reply.text, "LOADING VOICE");
 
         const blob = await fetchFishAudioBlob(reply.text, activeAbortController.signal);
         if (myToken !== activeTurnToken) return;
 
-        await playAudioBlob(blob, myToken);
+        await playAudioBlobWithBeats(blob, reply.beats, myToken);
       } catch (err) {
         if (err.name !== "AbortError" && myToken === activeTurnToken) {
           sendBLE("GLITCH");
@@ -1618,24 +1616,129 @@
       if (!res.ok) throw new Error("Gemini Worker HTTP " + res.status);
       const data = await res.json();
 
-      let spokenText = "";
-      let expr = "IDLE";
+      let beats = [];
 
-      if (typeof data.text === "string" && data.text.trim()) {
-        spokenText = data.text.trim();
-        expr = String(data.expr || "IDLE").toUpperCase();
-      } else if (Array.isArray(data.beats) && data.beats.length > 0) {
-        spokenText = data.beats
-          .map((b) => String(b.text || "").trim())
-          .filter(Boolean)
-          .join(" ");
-        expr = String(data.beats[0]?.expr || "IDLE").toUpperCase();
+      if (Array.isArray(data.beats) && data.beats.length > 0) {
+        beats = data.beats
+          .map((b) => {
+            const expr = String(b.expr || "IDLE").trim().toUpperCase();
+            return {
+              text: String(b.text || "").trim(),
+              expr: EXPRESSIONS.includes(expr) ? expr : "IDLE"
+            };
+          })
+          .filter((b) => b.text);
+      } else if (typeof data.text === "string" && data.text.trim()) {
+        const expr = String(data.expr || "IDLE").trim().toUpperCase();
+        beats = [{
+          text: data.text.trim(),
+          expr: EXPRESSIONS.includes(expr) ? expr : "IDLE"
+        }];
       } else {
-        spokenText = String(data.reply || "...").trim();
+        beats = [{ text: String(data.reply || "...").trim(), expr: "IDLE" }];
       }
 
-      if (!EXPRESSIONS.includes(expr)) expr = "IDLE";
-      return { text: spokenText || "...", expr };
+      if (beats.length === 0) {
+        beats = [{ text: "...", expr: "IDLE" }];
+      }
+
+      const fullText = beats.map((b) => b.text).join(" ");
+      return { text: fullText, beats };
+    }
+
+    function buildBeatTimeline(beats) {
+      const weights = beats.map((b) => Math.max(4, b.text.length));
+      const totalWeight = weights.reduce((a, b) => a + b, 0);
+      let cumulative = 0;
+      return beats.map((b, i) => {
+        const startRatio = cumulative / totalWeight;
+        cumulative += weights[i];
+        return { expr: b.expr, startRatio };
+      });
+    }
+
+    function playAudioBlobWithBeats(blob, beats, token) {
+      return new Promise((resolve) => {
+        if (!blob || token !== activeTurnToken) {
+          resolve();
+          return;
+        }
+
+        const timeline = buildBeatTimeline(
+          Array.isArray(beats) && beats.length ? beats : [{ text: "...", expr: "IDLE" }]
+        );
+
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio();
+        audio.preload = "auto";
+        activeAudioEl = audio;
+
+        let settled = false;
+        let lastTriggeredBeatIdx = -1;
+        let fallbackBeatTimers = [];
+
+        const triggerBeat = (idx) => {
+          if (idx === lastTriggeredBeatIdx || idx < 0 || idx >= timeline.length) return;
+          if (token !== activeTurnToken) return;
+          lastTriggeredBeatIdx = idx;
+          sendBLE(timeline[idx].expr);
+        };
+
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(safetyTimer);
+          fallbackBeatTimers.forEach(clearTimeout);
+          URL.revokeObjectURL(url);
+          if (activeAudioEl === audio) activeAudioEl = null;
+          resolve();
+        };
+
+        const safetyTimer = setTimeout(finish, 22000);
+
+        audio.onplay = () => {
+          if (token !== activeTurnToken) return;
+          setAppState(STATE.SPEAKING);
+          liveSpeakTag.textContent = "SPEAKING";
+          triggerBeat(0);
+
+          const estTotalMs = Math.max(2200, beats.map((b) => b.text).join(" ").length * 58);
+          timeline.forEach((step, idx) => {
+            if (idx === 0) return;
+            const t = setTimeout(() => {
+              if (!audio.duration || !isFinite(audio.duration)) {
+                triggerBeat(idx);
+              }
+            }, step.startRatio * estTotalMs);
+            fallbackBeatTimers.push(t);
+          });
+        };
+
+        audio.ontimeupdate = () => {
+          if (token !== activeTurnToken || !audio.duration || !isFinite(audio.duration)) return;
+          const progress = audio.currentTime / audio.duration;
+          let activeIdx = 0;
+          for (let i = 0; i < timeline.length; i++) {
+            if (progress >= timeline[i].startRatio) {
+              activeIdx = i;
+            }
+          }
+          triggerBeat(activeIdx);
+        };
+
+        audio.onended = finish;
+        audio.onerror = () => {
+          appendMessage("adachi", "System", "Browser couldn't decode MP3 audio stream");
+          finish();
+        };
+
+        audio.src = url;
+        audio.load();
+        audio.play().catch((err) => {
+          appendMessage("adachi", "System", "Audio play blocked: " + (err?.message || "check media volume/gesture"));
+          finish();
+        });
+      });
     }
 
     async function fetchFishAudioBlob(text, parentSignal) {
@@ -1675,43 +1778,6 @@
         clearTimeout(timer);
         if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
       }
-    }
-
-    function playAudioBlob(blob, token) {
-      return new Promise((resolve) => {
-        if (!blob || token !== activeTurnToken) {
-          resolve();
-          return;
-        }
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio();
-        audio.preload = "auto";
-        activeAudioEl = audio;
-
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(fallbackTimer);
-          URL.revokeObjectURL(url);
-          if (activeAudioEl === audio) activeAudioEl = null;
-          resolve();
-        };
-
-        const fallbackTimer = setTimeout(finish, 20000);
-
-        audio.onended = finish;
-        audio.onerror = () => {
-          appendMessage("adachi", "System", "Browser couldn't decode MP3 audio stream");
-          finish();
-        };
-        audio.src = url;
-        audio.load();
-        audio.play().catch((err) => {
-          appendMessage("adachi", "System", "Audio play blocked: " + (err?.message || "check media volume/gesture"));
-          finish();
-        });
-      });
     }
 
     function schedulePatrol() {
@@ -1782,14 +1848,18 @@
       unlockAudioOnGesture();
       if (appState !== STATE.IDLE) return;
       const myToken = ++activeTurnToken;
-      const sampleLine = "Yeah, I can hear you fine. Let's see if we actually have anything worth talking about.";
-      setAppState(STATE.SPEAKING);
-      setLiveResponseBanner(sampleLine, "SPEAKING");
-      sendBLE("WINK");
+      const testBeats = [
+        { text: "Yeah, I can hear you fine.", expr: "WINK" },
+        { text: "Let's see if we actually have anything worth talking about.", expr: "SUS" }
+      ];
+      const sampleLine = testBeats.map((b) => b.text).join(" ");
+      setAppState(STATE.THINKING);
+      setLiveResponseBanner(sampleLine, "LOADING VOICE");
+      sendBLE("THINK");
       try {
         const blob = await fetchFishAudioBlob(sampleLine);
         if (myToken === activeTurnToken) {
-          await playAudioBlob(blob, myToken);
+          await playAudioBlobWithBeats(blob, testBeats, myToken);
         }
       } catch (err) {
         appendMessage("adachi", "System", "Fish voice test failed: " + (err?.message || "unknown error"));
