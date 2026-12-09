@@ -150,10 +150,6 @@
       flex-wrap: wrap;
     }
 
-    .between {
-      justify-content: space-between;
-    }
-
     .status-chip {
       display: inline-flex;
       align-items: center;
@@ -730,8 +726,8 @@
   </div>
 
   <script>
-    const DEFAULT_WORKER_URL = "https://lelouch-ai.victormcholico.workers.dev";
-    const DEFAULT_TTS_URL    = "https://lelouch-ai.victormcholico.workers.dev/tts";
+    const DEFAULT_WORKER_URL = "[https://lelouch-ai.victormcholico.workers.dev](https://lelouch-ai.victormcholico.workers.dev)";
+    const DEFAULT_TTS_URL    = "[https://lelouch-ai.victormcholico.workers.dev/tts](https://lelouch-ai.victormcholico.workers.dev/tts)";
 
     const NUS_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
     const NUS_RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
@@ -741,6 +737,8 @@
       "ANGRY", "SAD", "CRY", "LAUGH", "WINK", "SUS", "SLEEPY", "DIZZY",
       "COOL", "HYPED", "SHY", "DERP", "PROUD", "GLITCH", "STATIC"
     ];
+
+    const SPEECH_CYCLE_POOL = ["WINK", "SUS", "PROUD", "CONFUSED", "LAUGH", "COOL", "SHY"];
 
     const STATE = {
       IDLE: "IDLE",
@@ -753,6 +751,7 @@
     let activeTurnToken = 0;
     let activeAbortController = null;
     let activeAudioEl = null;
+    let speechCycleTimer = null;
     let audioUnlocked = false;
 
     let bleDevice = null;
@@ -799,9 +798,6 @@
       document.getElementById("ledPip2")
     ];
 
-    // =========================================================================
-    // LIVE SWEATER OLED + 3-LED PROJECTION ENGINE (128x64)
-    // =========================================================================
     const sweaterCanvas = document.getElementById("sweaterCanvas");
     const sCtx = sweaterCanvas.getContext("2d");
 
@@ -820,7 +816,7 @@
     function setProjectedExpression(cmd) {
       const clean = String(cmd || "IDLE").trim().toUpperCase();
       if (!EXPRESSIONS.includes(clean)) return;
-      if (clean === "GLITCH" || clean === "SHOCK" || clean === "SUS") {
+      if (clean === "GLITCH" || clean === "SHOCK") {
         simExpr = "STATIC";
         simExprStart = performance.now();
         simExprLabel.textContent = "EXPR: STATIC";
@@ -830,7 +826,7 @@
             simExprStart = performance.now();
             simExprLabel.textContent = "EXPR: " + clean;
           }
-        }, 150);
+        }, 140);
       } else {
         simExpr = clean;
         simExprStart = performance.now();
@@ -1204,9 +1200,6 @@
 
     requestAnimationFrame(renderSweaterProjection);
 
-    // =========================================================================
-    // AUDIO UNLOCK & STATE MANAGEMENT
-    // =========================================================================
     pinnedMemoryInput.value = localStorage.getItem("adachi_pinned_memory") || "";
 
     function unlockAudioOnGesture() {
@@ -1400,16 +1393,51 @@
       }
     }
 
-    function sendBLE(cmd) {
+    function sendBLE(cmd, delayAfterMs = 65) {
       const clean = String(cmd).trim().toUpperCase();
       setProjectedExpression(clean);
       if (!bleRxChar) return;
       const data = new TextEncoder().encode(clean + "\n");
       bleWriteQueue = bleWriteQueue
-        .then(() => bleRxChar.writeValueWithoutResponse
-          ? bleRxChar.writeValueWithoutResponse(data)
-          : bleRxChar.writeValue(data))
+        .then(async () => {
+          if (bleRxChar.writeValueWithoutResponse) {
+            await bleRxChar.writeValueWithoutResponse(data);
+          } else {
+            await bleRxChar.writeValue(data);
+          }
+          if (delayAfterMs > 0) {
+            await new Promise((r) => setTimeout(r, delayAfterMs));
+          }
+        })
         .catch(() => {});
+    }
+
+    function startSpeechExpressionCycle(primaryExpr, token) {
+      stopSpeechExpressionCycle();
+      sendBLE("SPEECH_ON", 70);
+      sendBLE(primaryExpr || "WINK", 70);
+
+      let step = 0;
+      speechCycleTimer = setInterval(() => {
+        if (token !== activeTurnToken || appState !== STATE.SPEAKING) {
+          stopSpeechExpressionCycle();
+          return;
+        }
+        step++;
+        if (step % 2 === 1) {
+          const nextPick = SPEECH_CYCLE_POOL[Math.floor(Math.random() * SPEECH_CYCLE_POOL.length)];
+          sendBLE(nextPick, 70);
+        } else {
+          sendBLE(primaryExpr || "WINK", 70);
+        }
+      }, 1750);
+    }
+
+    function stopSpeechExpressionCycle() {
+      if (speechCycleTimer) {
+        clearInterval(speechCycleTimer);
+        speechCycleTimer = null;
+      }
     }
 
     bleBtn.addEventListener("click", connectBLE);
@@ -1589,6 +1617,7 @@
 
     document.getElementById("panicResetBtn").addEventListener("click", () => {
       activeTurnToken++;
+      stopSpeechExpressionCycle();
       isHoldingPtt = false;
       hardStopRecognition();
       if (activeAbortController) {
@@ -1599,7 +1628,7 @@
         activeAudioEl.pause();
         activeAudioEl = null;
       }
-      sendBLE("PANIC");
+      sendBLE("PANIC", 40);
       setAppState(STATE.IDLE);
       setLiveResponseBanner("Panic reset — audio & motion cleared.", "STANDBY");
       if (micMode === "wake" || micMode === "auto") {
@@ -1609,6 +1638,7 @@
 
     document.getElementById("stopAllBtn").addEventListener("click", () => {
       activeTurnToken++;
+      stopSpeechExpressionCycle();
       isHoldingPtt = false;
       hardStopRecognition();
       if (activeAbortController) {
@@ -1619,8 +1649,8 @@
         activeAudioEl.pause();
         activeAudioEl = null;
       }
-      sendBLE("SPEECH_OFF");
-      sendBLE("IDLE");
+      sendBLE("SPEECH_OFF", 50);
+      sendBLE("IDLE", 40);
       setAppState(STATE.IDLE);
       if (micMode === "wake" || micMode === "auto") {
         setTimeout(safeStartRecognition, 250);
@@ -1647,10 +1677,11 @@
       if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
 
       const myToken = ++activeTurnToken;
+      stopSpeechExpressionCycle();
       hardStopRecognition();
       setAppState(STATE.THINKING);
       setLiveResponseBanner("...processing thought...", "THINKING");
-      sendBLE("THINK");
+      sendBLE("THINK", 50);
 
       const easterEggHint = EASTER_EGG_REGEX.test(rawTranscript)
         ? " [Easter egg keyword detected: cabbage/TV/Junes/Great Vegetables — lean into the bit!]"
@@ -1675,8 +1706,7 @@
         appendMessage("adachi", "Adachi", reply.text);
         setAppState(STATE.SPEAKING);
         setLiveResponseBanner(reply.text, "SPEAKING");
-        sendBLE("SPEECH_ON");
-        sendBLE(reply.expr);
+        startSpeechExpressionCycle(reply.expr, myToken);
 
         const blob = await fetchFishAudioBlob(reply.text, activeAbortController.signal);
         if (myToken !== activeTurnToken) return;
@@ -1684,15 +1714,18 @@
         await playAudioBlob(blob, myToken);
       } catch (err) {
         if (err.name !== "AbortError" && myToken === activeTurnToken) {
-          sendBLE("GLITCH");
-          setLiveResponseBanner(err?.message || "Fish AI request failed", "GLITCH");
-          appendMessage("adachi", "System", err?.message || "Fish AI request failed");
+          stopSpeechExpressionCycle();
+          sendBLE("GLITCH", 50);
+          const errMsg = err?.message || "Request failed";
+          setLiveResponseBanner(errMsg, "GLITCH");
+          appendMessage("adachi", "System", errMsg);
         }
       } finally {
         if (myToken === activeTurnToken) {
+          stopSpeechExpressionCycle();
           activeAbortController = null;
-          sendBLE("SPEECH_OFF");
-          sendBLE("IDLE");
+          sendBLE("SPEECH_OFF", 60);
+          sendBLE("IDLE", 40);
           setAppState(STATE.IDLE);
           wakeWindowUntil = Date.now() + 6000;
 
@@ -1722,8 +1755,21 @@
         })
       });
 
-      if (!res.ok) throw new Error("Gemini Worker HTTP " + res.status);
-      const data = await res.json();
+      const rawBody = await res.text();
+      if (!res.ok) {
+        throw new Error(`Worker HTTP ${res.status}: ${rawBody.slice(0, 120)}`);
+      }
+
+      let data;
+      try {
+        data = JSON.parse(rawBody);
+      } catch (_) {
+        throw new Error(`Worker non-JSON reply: ${rawBody.slice(0, 120)}`);
+      }
+
+      if (data._fallbackReason) {
+        appendMessage("adachi", "System", "Fallback note: " + data._fallbackReason);
+      }
 
       let spokenText = "";
       let expr = "IDLE";
@@ -1892,8 +1938,7 @@
       const sampleLine = "Yeah, I can hear you fine. Let's see if we actually have anything worth talking about.";
       setAppState(STATE.SPEAKING);
       setLiveResponseBanner(sampleLine, "SPEAKING");
-      sendBLE("SPEECH_ON");
-      sendBLE("WINK");
+      startSpeechExpressionCycle("WINK", myToken);
       try {
         const blob = await fetchFishAudioBlob(sampleLine);
         if (myToken === activeTurnToken) {
@@ -1903,8 +1948,9 @@
         appendMessage("adachi", "System", "Fish voice test failed: " + (err?.message || "unknown error"));
       } finally {
         if (myToken === activeTurnToken) {
-          sendBLE("SPEECH_OFF");
-          sendBLE("IDLE");
+          stopSpeechExpressionCycle();
+          sendBLE("SPEECH_OFF", 60);
+          sendBLE("IDLE", 40);
           setAppState(STATE.IDLE);
         }
       }
