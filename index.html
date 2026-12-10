@@ -2,1958 +2,219 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ASCENSION.exe // LITTLE ADACHI — CYBER ANGEL</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Little Adachi — Michi Sweater Console</title>
   <style>
-    :root {
-      --void: #050507;
-      --panel: rgba(11, 11, 15, 0.92);
-      --panel-2: #121218;
-      --line: rgba(255, 255, 255, 0.22);
-      --line-strong: rgba(255, 255, 255, 0.68);
-      --ink: #f7f7f9;
-      --dim: #9b9ba6;
-      --reticle: #e62429;
-      --reticle-glow: rgba(230, 36, 41, 0.35);
-      --glitch-cyan: #7ce8ff;
-      --glitch-violet: #b69cff;
-      --ok: #5ef2c8;
-      --warn: #ffb84d;
-      --speaking: #ff4d6d;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin: 0;
-      padding: 14px;
-      font-family: "Courier New", Courier, monospace;
-      background: var(--void);
-      color: var(--ink);
-      display: flex;
-      justify-content: center;
-      min-height: 100vh;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 40;
-      background:
-        radial-gradient(circle at 78% 14%, rgba(182, 156, 255, 0.09), transparent 36%),
-        radial-gradient(circle at 22% 72%, rgba(124, 232, 255, 0.07), transparent 40%),
-        repeating-linear-gradient(
-          0deg,
-          rgba(255, 255, 255, 0.035) 0px,
-          rgba(255, 255, 255, 0.035) 1px,
-          transparent 1px,
-          transparent 3px
-        );
-    }
-
-    .app {
-      width: 100%;
-      max-width: 540px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      padding-bottom: 56px;
-      position: relative;
-      z-index: 1;
-    }
-
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      padding: 14px;
-      position: relative;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
-    }
-
-    .panel::before {
-      content: "";
-      position: absolute;
-      top: -1px;
-      left: -1px;
-      width: 14px;
-      height: 14px;
-      border-top: 1.5px solid var(--reticle);
-      border-left: 1.5px solid var(--reticle);
-      pointer-events: none;
-    }
-
-    .panel::after {
-      content: "✦";
-      position: absolute;
-      top: 5px;
-      right: 9px;
-      font-size: 0.78rem;
-      color: var(--reticle);
-      line-height: 1;
-      pointer-events: none;
-    }
-
-    .header-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.64rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--dim);
-      margin-bottom: 6px;
-    }
-
-    .title-block {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .serif-title {
-      margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 1.65rem;
-      font-weight: 400;
-      line-height: 0.98;
-      letter-spacing: -0.02em;
-      color: var(--ink);
-      text-shadow: 0 0 18px rgba(255, 255, 255, 0.16);
-    }
-
-    .serif-title .italic-wing {
-      font-style: italic;
-      display: block;
-      margin-left: 28px;
-      color: #e8e6f0;
-    }
-
-    .sub {
-      margin: 6px 0 0;
-      font-size: 0.72rem;
-      color: var(--dim);
-      line-height: 1.35;
-    }
-
-    .row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .status-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 9px;
-      border: 1px solid var(--line);
-      background: #08080b;
-      font-size: 0.68rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #555562;
-    }
-
-    .dot.ok {
-      background: var(--ok);
-      box-shadow: 0 0 8px var(--ok);
-    }
-
-    .dot.listening {
-      background: var(--reticle);
-      box-shadow: 0 0 9px var(--reticle);
-    }
-
-    .dot.thinking {
-      background: var(--warn);
-      box-shadow: 0 0 8px var(--warn);
-    }
-
-    .dot.speaking {
-      background: var(--glitch-cyan);
-      box-shadow: 0 0 9px var(--glitch-cyan);
-    }
-
-    button, select {
-      font-family: "Courier New", Courier, monospace;
-      background: #0b0b0f;
-      color: var(--ink);
-      border: 1px solid var(--line);
-      padding: 8px 11px;
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.05s ease;
-    }
-
-    button:hover {
-      border-color: var(--line-strong);
-      background: #15151d;
-    }
-
-    button:active {
-      transform: translateY(1px);
-    }
-
-    button.primary {
-      background: var(--ink);
-      color: var(--void);
-      border-color: var(--ink);
-      font-weight: 700;
-    }
-
-    button.primary:hover {
-      background: #e2e2ea;
-      border-color: var(--reticle);
-      box-shadow: 0 0 14px var(--reticle-glow);
-    }
-
-    button.stop-btn {
-      border-color: rgba(230, 36, 41, 0.75);
-      color: #ff8a8e;
-      background: rgba(230, 36, 41, 0.08);
-    }
-
-    button.stop-btn:hover {
-      background: rgba(230, 36, 41, 0.22);
-      color: #ffffff;
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-    }
-
-    .section-label {
-      font-size: 0.74rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      font-weight: 700;
-    }
-
-    .speaker-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-top: 9px;
-    }
-
-    .spk-btn {
-      padding: 8px 5px;
-      font-size: 0.7rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .spk-btn.active {
-      background: var(--ink);
-      color: var(--void);
-      border-color: var(--ink);
-      font-weight: 700;
-      box-shadow: inset 0 0 0 1px var(--void), 0 0 0 1px var(--reticle);
-    }
-
-    .mode-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-top: 9px;
-    }
-
-    .mode-btn {
-      padding: 8px 6px;
-      font-size: 0.69rem;
-    }
-
-    .mode-btn.active {
-      background: var(--ink);
-      color: var(--void);
-      border-color: var(--ink);
-      font-weight: 700;
-    }
-
-    #pttBtn {
-      width: 100%;
-      padding: 20px 14px;
-      margin-top: 10px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      background: #08080c;
-      border: 1px solid var(--line-strong);
-      color: var(--ink);
-      position: relative;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
-    }
-
-    #pttBtn::after {
-      content: "";
-      position: absolute;
-      bottom: -1px;
-      right: -1px;
-      width: 12px;
-      height: 12px;
-      border-bottom: 1.5px solid var(--reticle);
-      border-right: 1.5px solid var(--reticle);
-    }
-
-    #pttBtn.holding {
-      background: var(--ink);
-      color: var(--void);
-      border-color: var(--ink);
-      box-shadow: 0 0 22px rgba(255, 255, 255, 0.25);
-    }
-
-    #pttBtn.locked {
-      border-color: var(--warn);
-      color: var(--warn);
-      background: #141008;
-    }
-
-    .toggle-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 0;
-      border-top: 1px dashed rgba(255, 255, 255, 0.16);
-      margin-top: 9px;
-      font-size: 0.74rem;
-    }
-
-    input[type="checkbox"] {
-      accent-color: var(--reticle);
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
-
-    input[type="text"],
-    textarea {
-      width: 100%;
-      background: #060609;
-      border: 1px solid var(--line);
-      color: var(--ink);
-      padding: 9px 10px;
-      font-size: 0.78rem;
-      font-family: "Courier New", Courier, monospace;
-      margin-top: 5px;
-    }
-
-    input[type="text"]:focus,
-    textarea:focus {
-      outline: none;
-      border-color: var(--line-strong);
-      box-shadow: 0 0 0 1px rgba(230, 36, 41, 0.45);
-    }
-
-    label.field {
-      display: block;
-      font-size: 0.66rem;
-      color: var(--dim);
-      margin-top: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-
-    .projection-dock {
-      display: grid;
-      grid-template-columns: 168px 1fr;
-      gap: 10px;
-      align-items: center;
-      margin-top: 9px;
-      padding: 8px;
-      background: #060609;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      position: relative;
-    }
-
-    .projection-dock::before {
-      content: "SWEATER PROJECTION";
-      position: absolute;
-      top: -7px;
-      left: 8px;
-      padding: 0 5px;
-      background: #060609;
-      font-size: 0.56rem;
-      letter-spacing: 0.14em;
-      color: var(--reticle);
-      font-weight: 700;
-    }
-
-    .sweater-frame {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      background: #09090e;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 7px 6px 6px;
-    }
-
-    #sweaterCanvas {
-      width: 152px;
-      height: 76px;
-      display: block;
-      background: #020204;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      image-rendering: pixelated;
-    }
-
-    .sweater-meta {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.58rem;
-      letter-spacing: 0.1em;
-      color: var(--dim);
-      text-transform: uppercase;
-    }
-
-    .led-strip-sim {
-      display: inline-flex;
-      gap: 5px;
-      align-items: center;
-    }
-
-    .led-pip {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #1a1a24;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-    }
-
-    .live-reply-box {
-      min-height: 88px;
-      max-height: 112px;
-      overflow-y: auto;
-      padding: 8px 10px;
-      background: #12090d;
-      border: 1px solid rgba(230, 36, 41, 0.45);
-      font-size: 0.78rem;
-      line-height: 1.42;
-      color: var(--ink);
-    }
-
-    .live-reply-tag {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.6rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: #ff9eb2;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .chat-box {
-      max-height: 210px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 10px;
-      padding-right: 4px;
-    }
-
-    .msg {
-      padding: 8px 10px;
-      font-size: 0.78rem;
-      line-height: 1.42;
-      border: 1px solid var(--line);
-    }
-
-    .msg.user {
-      background: #101118;
-      border-color: rgba(124, 232, 255, 0.35);
-      align-self: flex-end;
-      max-width: 86%;
-    }
-
-    .msg.adachi {
-      background: #150b0e;
-      border-color: rgba(230, 36, 41, 0.55);
-      align-self: flex-start;
-      max-width: 90%;
-    }
-
-    .msg .tag {
-      display: block;
-      font-size: 0.62rem;
-      color: var(--dim);
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      margin-bottom: 3px;
-    }
-
-    .combo-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      margin-top: 9px;
-    }
-
-    .combo-btn {
-      padding: 8px 8px;
-      font-size: 0.68rem;
-      text-align: left;
-    }
-
-    .expr-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
-      margin-top: 9px;
-    }
-
-    .expr-btn {
-      padding: 7px 4px;
-      font-size: 0.65rem;
-      letter-spacing: 0.06em;
-    }
-
-    .expr-btn:hover {
-      border-color: var(--reticle);
-      color: #ffffff;
-    }
-
-    .footer-sig {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.6rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.38);
-      padding: 0 2px;
-    }
-
-    @media (max-width: 440px) {
-      .projection-dock {
-        grid-template-columns: 1fr;
-      }
-      #sweaterCanvas {
-        width: 100%;
-        max-width: 240px;
-        height: 92px;
-      }
-    }
+    * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    body { margin: 0; background: #0b0b0f; color: #f3f4f6; padding: 16px; }
+    .wrap { max-width: 780px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: #14141c; border: 1px solid #2b2b3a; border-radius: 10px; padding: 14px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select, button, textarea {
+      background: #1e1e2a; color: #f3f4f6; border: 1px solid #3a3a4f;
+      border-radius: 8px; padding: 9px 11px; font-size: 13px;
+    }
+    input, textarea { width: 100%; }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { background: #29293a; }
+    .log { display: grid; gap: 10px; max-height: 360px; overflow-y: auto; }
+    .msg { padding: 10px 12px; border-radius: 8px; border-left: 3px solid #6b7280; background: #1a1a24; }
+    .msg.adachi { border-left-color: #f59e0b; }
+    .msg.sys { border-left-color: #ef4444; background: #241519; }
+    .tag { font-size: 11px; opacity: 0.75; margin-bottom: 4px; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="panel">
-      <div class="header-meta">
-        <span>SERVE / PROTECT / SILENT</span>
-        <span>VER.7.2 // 49NEL_∞</span>
+  <div class="wrap">
+    <div class="card">
+      <div class="tag">WORKER & TTS ENDPOINTS</div>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="workerUrl" type="text" placeholder="Worker URL" />
       </div>
-      <div class="title-block">
-        <div>
-          <h1 class="serif-title">Cyber <span class="italic-wing">Angel</span></h1>
-          <p class="sub">ASCENSION.exe // Little Adachi Sweater Link</p>
-        </div>
-        <button id="bleBtn" class="primary">Link ↘</button>
-      </div>
-      <div class="row" style="margin-top: 11px;">
-        <span class="status-chip"><span id="bleDot" class="dot"></span><span id="bleStatus">BLE OFFLINE</span></span>
-        <span class="status-chip"><span id="stateDot" class="dot"></span><span id="stateLabel">IDLE</span></span>
-        <span class="status-chip" id="pitchPill" style="display:none;"><span id="pitchVal">--</span> HZ</span>
-        <button id="testVoiceBtn" style="padding: 5px 9px; font-size: 0.66rem;">Test Voice</button>
+      <div class="row">
+        <input id="ttsUrl" type="text" placeholder="TTS URL" />
+        <button id="saveUrlsBtn" type="button">Save</button>
+        <button id="testVoiceBtn" type="button">Test Voice</button>
       </div>
     </div>
 
-    <div class="panel">
-      <div class="section-head">
-        <span class="section-label">Active Speaker</span>
-        <button id="renameSpkBtn" style="padding: 3px 8px; font-size: 0.64rem;">Rename</button>
-      </div>
-      <p class="sub">Speaker tag passed to Adachi for multi-voice tracking.</p>
-      <div class="speaker-grid" id="speakerGrid"></div>
-
-      <div class="toggle-row">
-        <div>
-          <strong>Pitch Shift Sensor</strong>
-          <div class="sub">Notes sharp vocal pitch changes between turns</div>
-        </div>
-        <input type="checkbox" id="pitchDetectToggle" />
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="section-head">
-        <span class="section-label">Input Channel // Turn-Lock</span>
-        <div class="row" style="gap: 6px;">
-          <button id="panicResetBtn" class="stop-btn" style="padding: 4px 8px; font-size: 0.64rem;">Panic</button>
-          <button id="stopAllBtn" class="stop-btn" style="padding: 4px 8px; font-size: 0.64rem;">Kill / Mute</button>
-        </div>
-      </div>
-
-      <div class="mode-grid">
-        <button class="mode-btn active" data-mode="ptt">Push-To-Talk</button>
-        <button class="mode-btn" data-mode="wake">Wake Word</button>
-        <button class="mode-btn" data-mode="auto">Auto Turn</button>
-      </div>
-
-      <button id="pttBtn">HOLD TO TRANSMIT [SPACE]</button>
-      <p id="micHint" class="sub" style="margin-top: 8px;">
-        Hold to speak, release to send. Locked while Adachi thinks &amp; speaks.
-      </p>
-
-      <div class="toggle-row">
-        <div>
-          <strong>Vibe // Roast vs. Compliment</strong>
-          <div class="sub">Switch between dry detective snark and genuine praise</div>
-        </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <input id="speakerInput" type="text" value="Victor" style="max-width:140px;" />
         <select id="vibeSelect">
-          <option value="roast" selected>ROAST</option>
-          <option value="compliment">COMPLIMENT</option>
+          <option value="roast">Vibe: Roast</option>
+          <option value="compliment">Vibe: Compliment</option>
         </select>
+        <label style="font-size:12px;display:flex;align-items:center;gap:5px;">
+          <input id="crowdToggle" type="checkbox" style="width:auto;" /> Crowd Mode
+        </label>
+        <button id="wipeBtn" type="button">Wipe Log</button>
       </div>
-
-      <div class="toggle-row">
-        <div>
-          <strong>Crowd / Room Mode</strong>
-          <div class="sub">Adachi expects multiple people talking in sequence</div>
-        </div>
-        <input type="checkbox" id="crowdToggle" checked />
-      </div>
-
-      <div class="toggle-row">
-        <div>
-          <strong>Idle Patrol Loop</strong>
-          <div class="sub">Ambient glances &amp; expressions every 4.5–7.5s</div>
-        </div>
-        <input type="checkbox" id="patrolToggle" checked />
-      </div>
-
-      <form id="textForm" class="row" style="margin-top: 10px;">
-        <input type="text" id="textInput" placeholder="Type message as active speaker..." style="flex: 1; margin-top: 0;" />
-        <button type="submit">Send</button>
-      </form>
-    </div>
-
-    <div class="panel">
-      <div class="section-head">
-        <span class="section-label">Combo Hotkeys // Adachi Bits</span>
-        <span style="font-size: 0.64rem; color: var(--dim);">INSTANT BITS</span>
-      </div>
-      <div class="combo-grid">
-        <button type="button" class="combo-btn" data-combo="cabbage">🥬 Great Vegetables</button>
-        <button type="button" class="combo-btn" data-combo="tv">📺 TV Static / Channel</button>
-        <button type="button" class="combo-btn" data-combo="smug">😏 Detective Smug</button>
-        <button type="button" class="combo-btn" data-combo="shortcircuit">⚡ Brain Short</button>
+      <div class="row">
+        <input id="promptInput" type="text" placeholder="Say something to Little Adachi..." />
+        <button id="sendBtn" type="button">Send</button>
       </div>
     </div>
 
-    <div class="panel">
-      <div class="section-head">
-        <span class="section-label">Live Response // Log (<span id="memCount">0</span>/12)</span>
-        <button id="clearMemBtn" style="padding: 3px 8px; font-size: 0.64rem;">Wipe</button>
-      </div>
-
-      <div class="projection-dock">
-        <div class="sweater-frame">
-          <canvas id="sweaterCanvas" width="128" height="64"></canvas>
-          <div class="sweater-meta">
-            <span id="simExprLabel">EXPR: IDLE</span>
-            <span class="led-strip-sim" title="Left-side 3-LED branch">
-              <span class="led-pip" id="ledPip0"></span>
-              <span class="led-pip" id="ledPip1"></span>
-              <span class="led-pip" id="ledPip2"></span>
-            </span>
-          </div>
-        </div>
-
-        <div class="live-reply-box">
-          <div class="live-reply-tag">
-            <span>ADACHI // CHEST OLED</span>
-            <span id="liveSpeakTag">STANDBY</span>
-          </div>
-          <div id="liveResponseText" style="color: var(--dim);">Waiting for a transmission...</div>
-        </div>
-      </div>
-
-      <div id="chatBox" class="chat-box"></div>
-
-      <label class="field">Pinned Context // Serial Note
-        <textarea id="pinnedMemoryInput" rows="2" placeholder="e.g., Victor wearing the Michi sweater. Guest 1 next to him."></textarea>
-      </label>
-    </div>
-
-    <div class="panel">
-      <div class="section-head">
-        <span class="section-label">22-Expression Matrix</span>
-        <span style="font-size: 0.64rem; color: var(--dim);">OLED + 3-LED</span>
-      </div>
-      <div id="exprGrid" class="expr-grid"></div>
-    </div>
-
-    <div class="footer-sig">
-      <span>MICHI SOCIETY // 000 000</span>
-      <span>SYSTEM ANGEL // ONLINE</span>
+    <div class="card">
+      <div class="tag" id="statusLine">EXPR: IDLE // READY</div>
+      <div class="log" id="logBox"></div>
     </div>
   </div>
 
   <script>
-    const DEFAULT_WORKER_URL = "https://lelouch-ai.victormcholico.workers.dev";
-    const DEFAULT_TTS_URL    = "https://lelouch-ai.victormcholico.workers.dev/tts";
+    const DEFAULT_WORKER_URL = "[https://lelouch-ai.victormcholico.workers.dev](https://lelouch-ai.victormcholico.workers.dev)";
+    const DEFAULT_TTS_URL = "[https://lelouch-ai.victormcholico.workers.dev/tts](https://lelouch-ai.victormcholico.workers.dev/tts)";
 
-    const NUS_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-    const NUS_RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+    const LS_WORKER = "michi_worker_url_v1";
+    const LS_TTS = "michi_tts_url_v1";
 
-    const EXPRESSIONS = [
-      "IDLE", "HELLO", "THINK", "YES", "NO", "LOVE", "SHOCK", "CONFUSED",
-      "ANGRY", "SAD", "CRY", "LAUGH", "WINK", "SUS", "SLEEPY", "DIZZY",
-      "COOL", "HYPED", "SHY", "DERP", "PROUD", "GLITCH", "STATIC"
-    ];
+    const workerInput = document.getElementById("workerUrl");
+    const ttsInput = document.getElementById("ttsUrl");
+    const speakerInput = document.getElementById("speakerInput");
+    const vibeSelect = document.getElementById("vibeSelect");
+    const crowdToggle = document.getElementById("crowdToggle");
+    const promptInput = document.getElementById("promptInput");
+    const logBox = document.getElementById("logBox");
+    const statusLine = document.getElementById("statusLine");
 
-    const SPEECH_CYCLE_POOL = ["WINK", "SUS", "PROUD", "CONFUSED", "LAUGH", "COOL", "SHY"];
+    let history = [];
+    let currentAudio = null;
 
-    const STATE = {
-      IDLE: "IDLE",
-      LISTENING: "LISTENING",
-      THINKING: "THINKING",
-      SPEAKING: "SPEAKING"
-    };
-
-    let appState = STATE.IDLE;
-    let activeTurnToken = 0;
-    let activeAbortController = null;
-    let activeAudioEl = null;
-    let speechCycleTimer = null;
-    let audioUnlocked = false;
-
-    let bleDevice = null;
-    let bleRxChar = null;
-    let bleWriteQueue = Promise.resolve();
-
-    let micMode = "ptt";
-    let isHoldingPtt = false;
-    let wakeWindowUntil = 0;
-    let patrolTimer = null;
-
-    let speakers = JSON.parse(localStorage.getItem("adachi_speakers") || '["Victor", "Guest 1", "Guest 2", "Stranger"]');
-    let activeSpeakerIdx = 0;
-
-    const MAX_MEMORY_TURNS = 12;
-    let memoryTurns = JSON.parse(localStorage.getItem("adachi_memory") || "[]");
-
-    const WAKE_REGEX = /\b(adachi|a\s*dachi|odachi|achi|(little|lil|liddle)\s+(dude|dood|doot|duud|duty|duke|dew|tube|d))\b/i;
-    const EASTER_EGG_REGEX = /\b(cabbage|great vegetables|tv|television|junes|midnight channel|inaba)\b/i;
-
-    const bleBtn            = document.getElementById("bleBtn");
-    const bleDot            = document.getElementById("bleDot");
-    const bleStatus         = document.getElementById("bleStatus");
-    const stateDot          = document.getElementById("stateDot");
-    const stateLabel        = document.getElementById("stateLabel");
-    const pttBtn            = document.getElementById("pttBtn");
-    const micHint           = document.getElementById("micHint");
-    const speakerGrid       = document.getElementById("speakerGrid");
-    const pitchDetectToggle = document.getElementById("pitchDetectToggle");
-    const pitchPill         = document.getElementById("pitchPill");
-    const pitchVal          = document.getElementById("pitchVal");
-    const vibeSelect        = document.getElementById("vibeSelect");
-    const crowdToggle       = document.getElementById("crowdToggle");
-    const patrolToggle      = document.getElementById("patrolToggle");
-    const chatBox           = document.getElementById("chatBox");
-    const memCount          = document.getElementById("memCount");
-    const pinnedMemoryInput = document.getElementById("pinnedMemoryInput");
-    const liveResponseText  = document.getElementById("liveResponseText");
-    const liveSpeakTag      = document.getElementById("liveSpeakTag");
-    const simExprLabel      = document.getElementById("simExprLabel");
-    const ledPips           = [
-      document.getElementById("ledPip0"),
-      document.getElementById("ledPip1"),
-      document.getElementById("ledPip2")
-    ];
-
-    const sweaterCanvas = document.getElementById("sweaterCanvas");
-    const sCtx = sweaterCanvas.getContext("2d");
-
-    let simExpr = "IDLE";
-    let simExprStart = performance.now();
-    let simFrame = 0;
-    let simBlink = false;
-    let simNextBlink = performance.now() + 2400;
-    let simBlinkStart = 0;
-    let simLookX = 0;
-    let simLookY = 0;
-    let simTargetX = 0;
-    let simTargetY = 0;
-    let simLastShift = performance.now();
-
-    function setProjectedExpression(cmd) {
-      const clean = String(cmd || "IDLE").trim().toUpperCase();
-      if (!EXPRESSIONS.includes(clean)) return;
-      if (clean === "GLITCH" || clean === "SHOCK") {
-        simExpr = "STATIC";
-        simExprStart = performance.now();
-        simExprLabel.textContent = "EXPR: STATIC";
-        setTimeout(() => {
-          if (simExpr === "STATIC") {
-            simExpr = clean;
-            simExprStart = performance.now();
-            simExprLabel.textContent = "EXPR: " + clean;
-          }
-        }, 140);
-      } else {
-        simExpr = clean;
-        simExprStart = performance.now();
-        simExprLabel.textContent = "EXPR: " + simExpr;
-      }
+    function cleanUrl(val, fallback) {
+      const s = String(val || "").trim();
+      const match = s.match(/https?:\/\/[^\s\]\)"']+/i);
+      return match ? match[0].replace(/\/+$/, "") : fallback;
     }
 
-    function setLiveResponseBanner(text, tag = "STANDBY") {
-      liveSpeakTag.textContent = tag;
-      liveResponseText.style.color = "var(--ink)";
-      liveResponseText.textContent = text;
+    function getWorkerUrl() {
+      return cleanUrl(workerInput.value || localStorage.getItem(LS_WORKER), DEFAULT_WORKER_URL);
     }
 
-    function drawSimHeart(cx, cy, r) {
-      sCtx.fillStyle = "#f7f7f9";
-      sCtx.beginPath();
-      sCtx.arc(cx - r / 2, cy - r / 4, r / 2 + 1, 0, Math.PI * 2);
-      sCtx.arc(cx + r / 2, cy - r / 4, r / 2 + 1, 0, Math.PI * 2);
-      sCtx.fill();
-      sCtx.beginPath();
-      sCtx.moveTo(cx - r - 1, cy - r / 6);
-      sCtx.lineTo(cx + r + 1, cy - r / 6);
-      sCtx.lineTo(cx, cy + r + 2);
-      sCtx.closePath();
-      sCtx.fill();
+    function getTtsUrl() {
+      const saved = localStorage.getItem(LS_TTS);
+      const raw = ttsInput.value || saved || (getWorkerUrl() + "/tts");
+      return cleanUrl(raw, DEFAULT_TTS_URL);
     }
 
-    function drawSimStar(cx, cy, r) {
-      sCtx.fillStyle = "#f7f7f9";
-      sCtx.beginPath();
-      sCtx.moveTo(cx, cy - r);
-      sCtx.lineTo(cx + r / 3, cy - r / 3);
-      sCtx.lineTo(cx + r, cy);
-      sCtx.lineTo(cx + r / 3, cy + r / 3);
-      sCtx.lineTo(cx, cy + r);
-      sCtx.lineTo(cx - r / 3, cy + r / 3);
-      sCtx.lineTo(cx - r, cy);
-      sCtx.lineTo(cx - r / 3, cy - r / 3);
-      sCtx.closePath();
-      sCtx.fill();
+    workerInput.value = getWorkerUrl();
+    ttsInput.value = getTtsUrl();
+
+    function appendLog(role, text, kind = "") {
+      const div = document.createElement("div");
+      div.className = "msg " + kind;
+      const tag = document.createElement("div");
+      tag.className = "tag";
+      tag.textContent = role;
+      const body = document.createElement("div");
+      body.textContent = text;
+      div.appendChild(tag);
+      div.appendChild(body);
+      logBox.appendChild(div);
+      logBox.scrollTop = logBox.scrollHeight;
     }
 
-    function drawSimHappyArch(cx, cy, w, h) {
-      sCtx.fillStyle = "#f7f7f9";
-      sCtx.fillRect(cx - w / 2, cy - h / 2, w, h);
-      sCtx.fillStyle = "#020204";
-      sCtx.beginPath();
-      sCtx.arc(cx, cy + h / 2 + 6, w / 2 + 2, 0, Math.PI * 2);
-      sCtx.fill();
-    }
+    async function speakText(text) {
+      const clean = String(text || "").trim();
+      if (!clean) return;
 
-    function renderSweaterProjection(now) {
-      if (now - simNextBlink > 0 && !simBlink) {
-        simBlink = true;
-        simBlinkStart = now;
-      } else if (simBlink && now - simBlinkStart >= 110) {
-        simBlink = false;
-        simNextBlink = now + 2600 + Math.random() * 2400;
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
       }
-
-      if (simExpr === "IDLE" && now - simLastShift >= 2200) {
-        simLastShift = now;
-        simTargetX = (Math.random() * 0.9) - 0.45;
-        simTargetY = (Math.random() * 0.45) - 0.2;
-      }
-
-      simLookX += (simTargetX - simLookX) * 0.22;
-      simLookY += (simTargetY - simLookY) * 0.22;
-
-      simFrame++;
-      const elapsed = now - simExprStart;
-      const isSpeaking = (appState === STATE.SPEAKING);
-      const talkBounce = isSpeaking ? Math.sin(simFrame * 0.55) * 2.2 : 0;
-
-      sCtx.fillStyle = "#020204";
-      sCtx.fillRect(0, 0, 128, 64);
-
-      const lx = 38;
-      const rx = 90;
-      const by = 32 + talkBounce;
-
-      sCtx.fillStyle = "#f7f7f9";
-
-      switch (simExpr) {
-        case "IDLE": {
-          const cx = 64 + Math.round(simLookX * 14);
-          const cy = 32 + Math.round(simLookY * 8) + talkBounce;
-          if (simBlink && !isSpeaking) {
-            sCtx.fillRect(cx - 41, cy - 2, 34, 4);
-            sCtx.fillRect(cx + 7, cy - 2, 34, 4);
-          } else {
-            sCtx.fillRect(cx - 41, cy - 13, 34, 26);
-            sCtx.fillRect(cx + 7, cy - 13, 34, 26);
-          }
-          break;
-        }
-        case "HELLO": {
-          const hop = Math.abs(Math.sin(simFrame * 0.25)) * -4;
-          drawSimHappyArch(lx, by + hop, 34, 26);
-          sCtx.fillRect(rx - 17, by - 2 + hop, 34, 5);
-          break;
-        }
-        case "THINK": {
-          const sx = Math.sin(simFrame * 0.14) * 8;
-          sCtx.fillRect(lx - 16 + sx, 25, 32, 24);
-          sCtx.fillRect(rx - 16 + sx, 25, 32, 24);
-          for (let d = 0; d < 3; d++) {
-            const dotY = 10 - Math.max(0, Math.sin((simFrame * 0.25) - d * 1.1) * 5);
-            sCtx.beginPath();
-            sCtx.arc(50 + d * 14, dotY, 3, 0, Math.PI * 2);
-            sCtx.fill();
-          }
-          break;
-        }
-        case "YES": {
-          const nodY = Math.sin(simFrame * 0.45) * 6;
-          drawSimHappyArch(lx, by + nodY, 36, 28);
-          drawSimHappyArch(rx, by + nodY, 36, 28);
-          break;
-        }
-        case "NO": {
-          const shakeX = Math.sin(simFrame * 0.65) * 10;
-          sCtx.fillRect(lx + shakeX - 17, by - 10, 34, 20);
-          sCtx.fillRect(rx + shakeX - 17, by - 10, 34, 20);
-          sCtx.fillStyle = "#020204";
-          sCtx.beginPath();
-          sCtx.moveTo(lx + shakeX - 18, by - 11);
-          sCtx.lineTo(lx + shakeX + 18, by - 11);
-          sCtx.lineTo(lx + shakeX + 18, by - 2);
-          sCtx.closePath();
-          sCtx.fill();
-          sCtx.beginPath();
-          sCtx.moveTo(rx + shakeX - 18, by - 11);
-          sCtx.lineTo(rx + shakeX + 18, by - 11);
-          sCtx.lineTo(rx - 18, by - 2);
-          sCtx.closePath();
-          sCtx.fill();
-          break;
-        }
-        case "LOVE": {
-          const pulse = (simFrame % 12 < 4) ? 2 : 0;
-          drawSimHeart(lx, by, 13 + pulse);
-          drawSimHeart(rx, by, 13 + pulse);
-          break;
-        }
-        case "SHOCK": {
-          const jit = (Math.random() * 2) - 1;
-          sCtx.fillRect(lx - 18, by - 18 + jit, 36, 36);
-          sCtx.fillRect(rx - 18, by - 18 + jit, 36, 36);
-          sCtx.fillStyle = "#020204";
-          sCtx.beginPath();
-          sCtx.arc(lx, by + jit, 4, 0, Math.PI * 2);
-          sCtx.arc(rx, by + jit, 4, 0, Math.PI * 2);
-          sCtx.fill();
-          break;
-        }
-        case "CONFUSED": {
-          const tilt = Math.sin(simFrame * 0.2) * 3;
-          sCtx.fillRect(lx - 18, by - 16 - tilt, 36, 32);
-          sCtx.fillRect(rx - 14, by - 8 + tilt, 28, 16);
-          sCtx.font = "bold 16px monospace";
-          sCtx.fillText("?", 59, 20 + tilt);
-          break;
-        }
-        case "ANGRY": {
-          const jit = (simFrame % 4 < 2) ? 1 : -1;
-          sCtx.fillRect(lx - 17, by - 11 + jit, 34, 24);
-          sCtx.fillRect(rx - 17, by - 11 + jit, 34, 24);
-          sCtx.fillStyle = "#020204";
-          sCtx.beginPath();
-          sCtx.moveTo(lx - 18, by - 12 + jit);
-          sCtx.lineTo(lx + 18, by - 12 + jit);
-          sCtx.lineTo(lx + 18, by + 3 + jit);
-          sCtx.closePath();
-          sCtx.fill();
-          sCtx.beginPath();
-          sCtx.moveTo(rx - 18, by - 12 + jit);
-          sCtx.lineTo(rx + 18, by - 12 + jit);
-          sCtx.lineTo(rx - 18, by + 3 + jit);
-          sCtx.closePath();
-          sCtx.fill();
-          break;
-        }
-        case "SAD": {
-          sCtx.fillRect(lx - 17, by - 8, 34, 22);
-          sCtx.fillRect(rx - 17, by - 8, 34, 22);
-          const tearY = 46 + (simFrame % 16);
-          sCtx.fillRect(lx - 11, tearY, 3, 5);
-          break;
-        }
-        case "CRY": {
-          const shake = (simFrame % 4 < 2) ? 1 : -1;
-          sCtx.fillRect(lx - 15, by - 8 + shake, 26, 16);
-          sCtx.fillRect(rx - 11, by - 8 + shake, 26, 16);
-          for (let y = 42; y < 60; y += 6) {
-            const dy = (y + simFrame * 2) % 18;
-            sCtx.fillRect(lx - 8, 42 + dy, 3, 4);
-            sCtx.fillRect(rx + 6, 42 + dy, 3, 4);
-          }
-          break;
-        }
-        case "LAUGH": {
-          const bounce = Math.abs(Math.sin(simFrame * 0.55)) * -6;
-          drawSimHappyArch(lx, by + 3 + bounce, 36, 26);
-          drawSimHappyArch(rx, by + 3 + bounce, 36, 26);
-          break;
-        }
-        case "WINK": {
-          sCtx.fillRect(lx - 17, by - 14, 34, 28);
-          sCtx.fillStyle = "#020204";
-          sCtx.beginPath();
-          sCtx.arc(lx + 4, by - 4, 4, 0, Math.PI * 2);
-          sCtx.fill();
-          sCtx.fillStyle = "#f7f7f9";
-          sCtx.fillRect(rx - 16, by - 2, 32, 5);
-          if (simFrame % 8 < 5) drawSimStar(112, 16, 5);
-          break;
-        }
-        case "SUS": {
-          const scanX = Math.sin(simFrame * 0.14) * 10;
-          sCtx.fillRect(lx - 17, by - 5, 34, 14);
-          sCtx.fillRect(rx - 17, by - 5, 34, 14);
-          sCtx.fillStyle = "#020204";
-          sCtx.fillRect(lx - 4 + scanX, by - 4, 8, 12);
-          sCtx.fillRect(rx - 4 + scanX, by - 4, 8, 12);
-          break;
-        }
-        case "SLEEPY": {
-          const droop = Math.sin(simFrame * 0.08) * 2;
-          sCtx.fillRect(lx - 17, by + 2 + droop, 34, 12);
-          sCtx.fillRect(rx - 17, by + 2 + droop, 34, 12);
-          const zOff = (simFrame / 2) % 14;
-          sCtx.font = "bold 10px monospace";
-          sCtx.fillText("z", 102, 22 - zOff);
-          sCtx.fillText("Z", 110, 15 - zOff);
-          break;
-        }
-        case "DIZZY": {
-          const wobX = Math.cos(simFrame * 0.3) * 4;
-          const wobY = Math.sin(simFrame * 0.3) * 3;
-          sCtx.strokeStyle = "#f7f7f9";
-          sCtx.lineWidth = 2;
-          for (let r = 14; r >= 5; r -= 5) {
-            sCtx.beginPath();
-            sCtx.arc(lx + wobX, by + wobY, r, 0, Math.PI * 2);
-            sCtx.stroke();
-            sCtx.beginPath();
-            sCtx.arc(rx - wobX, by - wobY, r, 0, Math.PI * 2);
-            sCtx.stroke();
-          }
-          break;
-        }
-        case "COOL": {
-          const slideY = elapsed < 450 ? ((elapsed / 450) * (by - 11 + 24)) - 24 : (by - 11);
-          sCtx.fillRect(lx - 20, slideY, 92, 4);
-          sCtx.fillRect(lx - 18, slideY, 38, 22);
-          sCtx.fillRect(rx - 20, slideY, 38, 22);
-          sCtx.strokeStyle = "#020204";
-          sCtx.lineWidth = 2;
-          sCtx.beginPath();
-          sCtx.moveTo(lx - 10, slideY + 17);
-          sCtx.lineTo(lx + 2, slideY + 4);
-          sCtx.moveTo(rx - 12, slideY + 17);
-          sCtx.lineTo(rx, slideY + 4);
-          sCtx.stroke();
-          break;
-        }
-        case "HYPED": {
-          const pulse = (simFrame % 6 < 3) ? 16 : 13;
-          drawSimStar(lx, by, pulse);
-          drawSimStar(rx, by, pulse);
-          break;
-        }
-        case "SHY": {
-          sCtx.fillRect(lx - 13, by - 6, 30, 22);
-          sCtx.fillRect(rx - 17, by - 6, 30, 22);
-          for (let b = 0; b < 3; b++) {
-            sCtx.fillRect(16 + b * 5, 48, 2, 5);
-            sCtx.fillRect(98 + b * 5, 48, 2, 5);
-          }
-          break;
-        }
-        case "DERP": {
-          sCtx.fillRect(lx - 18, by - 18, 34, 30);
-          sCtx.fillRect(rx - 14, by - 10, 34, 30);
-          sCtx.fillStyle = "#020204";
-          sCtx.beginPath();
-          sCtx.arc(lx + 6, by - 6, 5, 0, Math.PI * 2);
-          sCtx.arc(rx - 6, by + 8, 5, 0, Math.PI * 2);
-          sCtx.fill();
-          break;
-        }
-        case "PROUD": {
-          drawSimHappyArch(lx, by + 2, 36, 26);
-          drawSimHappyArch(rx, by + 2, 36, 26);
-          const bob = Math.sin(simFrame * 0.2) * 2;
-          sCtx.fillRect(52, 12 + bob, 25, 4);
-          sCtx.fillRect(54, 7 + bob, 4, 6);
-          sCtx.fillRect(62, 5 + bob, 4, 8);
-          sCtx.fillRect(70, 7 + bob, 4, 6);
-          break;
-        }
-        case "STATIC": {
-          for (let y = 0; y < 64; y += 2) {
-            sCtx.fillRect(Math.random() * 60, y, 25 + Math.random() * 70, 1);
-          }
-          break;
-        }
-        case "GLITCH":
-        default: {
-          const off1 = (Math.random() * 20) - 10;
-          const off2 = (Math.random() * 20) - 10;
-          sCtx.fillRect(lx - 17 + off1, by - 13, 34, 12);
-          sCtx.fillRect(lx - 17 + off2, by + 1, 34, 12);
-          sCtx.fillRect(rx - 17 - off2, by - 13, 34, 12);
-          sCtx.fillRect(rx - 17 - off1, by + 1, 34, 12);
-          for (let s = 0; s < 4; s++) {
-            sCtx.fillRect(Math.random() * 40, 4 + Math.random() * 54, 24 + Math.random() * 50, 2);
-          }
-          break;
-        }
-      }
-
-      if (isSpeaking) {
-        const waveW = 14 + Math.abs(Math.sin(simFrame * 0.45)) * 22;
-        sCtx.fillStyle = "#f7f7f9";
-        sCtx.fillRect(64 - waveW / 2, 55, waveW, 3);
-      }
-
-      let ledColor = "#1a1a24";
-      if (simExpr === "IDLE") {
-        const b = Math.round(((Math.sin(simFrame * 0.06) * 0.4) + 0.55) * 255);
-        ledColor = `rgb(0, ${b}, ${b})`;
-      } else if (simExpr === "THINK") {
-        ledColor = "rgb(180, 90, 255)";
-      } else if (simExpr === "ANGRY" || simExpr === "NO") {
-        ledColor = "rgb(255, 36, 41)";
-      } else if (simExpr === "LOVE" || simExpr === "SHY") {
-        ledColor = "rgb(255, 77, 136)";
-      } else if (simExpr === "YES" || simExpr === "PROUD") {
-        ledColor = "rgb(94, 242, 200)";
-      } else if (simExpr === "COOL" || simExpr === "HYPED" || simExpr === "DIZZY") {
-        ledColor = "rgb(124, 232, 255)";
-      } else if (simExpr === "STATIC") {
-        const g = Math.round(80 + Math.random() * 175);
-        ledColor = `rgb(${g}, ${g}, ${g})`;
-      } else {
-        ledColor = "rgb(247, 247, 249)";
-      }
-
-      const activeLedIdx = (simExpr === "THINK") ? Math.floor(simFrame / 4) % 3 : -1;
-      const scaleFactor = isSpeaking ? (0.75 + 0.35 * Math.abs(Math.sin(simFrame * 0.45))) : 1.0;
-
-      ledPips.forEach((pip, idx) => {
-        pip.style.transform = `scale(${scaleFactor.toFixed(2)})`;
-        if (simExpr === "IDLE" && !isSpeaking) {
-          pip.style.background = idx === 0 ? ledColor : "#161620";
-          pip.style.boxShadow = idx === 0 ? `0 0 7px ${ledColor}` : "none";
-        } else if (simExpr === "THINK") {
-          const lit = idx === activeLedIdx;
-          pip.style.background = lit ? ledColor : "#261638";
-          pip.style.boxShadow = lit ? `0 0 8px ${ledColor}` : "none";
-        } else {
-          pip.style.background = ledColor;
-          pip.style.boxShadow = `0 0 7px ${ledColor}`;
-        }
-      });
-
-      requestAnimationFrame(renderSweaterProjection);
-    }
-
-    requestAnimationFrame(renderSweaterProjection);
-
-    pinnedMemoryInput.value = localStorage.getItem("adachi_pinned_memory") || "";
-
-    function unlockAudioOnGesture() {
-      if (audioUnlocked) return;
-      try {
-        const probe = new Audio();
-        probe.muted = true;
-        probe.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-        const p = probe.play();
-        if (p && typeof p.then === "function") {
-          p.then(() => {
-            probe.pause();
-            audioUnlocked = true;
-          }).catch(() => {});
-        } else {
-          audioUnlocked = true;
-        }
-      } catch (_) {}
-    }
-
-    document.addEventListener("pointerdown", unlockAudioOnGesture, { passive: true });
-    document.addEventListener("keydown", unlockAudioOnGesture, { passive: true });
-
-    function setAppState(nextState) {
-      appState = nextState;
-      stateLabel.textContent = nextState;
-      stateDot.className = "dot";
-
-      if (nextState === STATE.LISTENING) {
-        stateDot.classList.add("listening");
-        liveSpeakTag.textContent = "LISTENING";
-      } else if (nextState === STATE.THINKING) {
-        stateDot.classList.add("thinking");
-        liveSpeakTag.textContent = "THINKING";
-      } else if (nextState === STATE.SPEAKING) {
-        stateDot.classList.add("speaking");
-        liveSpeakTag.textContent = "SPEAKING";
-      } else {
-        liveSpeakTag.textContent = "STANDBY";
-      }
-
-      if (nextState === STATE.THINKING || nextState === STATE.SPEAKING) {
-        pttBtn.classList.remove("holding");
-        pttBtn.classList.add("locked");
-        pttBtn.textContent = nextState === STATE.THINKING
-          ? "PROCESSING // MIC LOCKED"
-          : "SPEAKING // MIC LOCKED";
-      } else {
-        pttBtn.classList.remove("locked");
-        if (!isHoldingPtt) {
-          pttBtn.textContent = "HOLD TO TRANSMIT [SPACE]";
-        }
-      }
-    }
-
-    function renderSpeakers() {
-      speakerGrid.innerHTML = "";
-      speakers.forEach((name, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "spk-btn" + (idx === activeSpeakerIdx ? " active" : "");
-        btn.textContent = name;
-        btn.addEventListener("click", () => {
-          activeSpeakerIdx = idx;
-          renderSpeakers();
-          document.getElementById("textInput").placeholder = `Type message as ${speakers[activeSpeakerIdx]}...`;
-        });
-        speakerGrid.appendChild(btn);
-      });
-    }
-    renderSpeakers();
-
-    document.getElementById("renameSpkBtn").addEventListener("click", () => {
-      const current = speakers[activeSpeakerIdx];
-      const updated = prompt("Enter name for this speaker:", current);
-      if (updated && updated.trim()) {
-        speakers[activeSpeakerIdx] = updated.trim().slice(0, 18);
-        localStorage.setItem("adachi_speakers", JSON.stringify(speakers));
-        renderSpeakers();
-      }
-    });
-
-    let audioCtx = null;
-    let analyser = null;
-    let micStream = null;
-    let pitchReadings = [];
-    let lastSpeakerPitchBaseline = null;
-
-    async function ensurePitchAnalyser() {
-      if (!pitchDetectToggle.checked || analyser) return;
-      try {
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const src = audioCtx.createMediaStreamSource(micStream);
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 2048;
-        src.connect(analyser);
-        pitchPill.style.display = "inline-flex";
-      } catch (e) {
-        console.warn("Pitch analyser mic permission skipped:", e);
-      }
-    }
-
-    function samplePitchOnce() {
-      if (!analyser || !pitchDetectToggle.checked) return;
-      const buf = new Float32Array(analyser.fftSize);
-      analyser.getFloatTimeDomainData(buf);
-      const hz = autoCorrelatePitch(buf, audioCtx.sampleRate);
-      if (hz > 75 && hz < 420) {
-        pitchReadings.push(hz);
-        pitchVal.textContent = Math.round(hz);
-      }
-    }
-
-    function autoCorrelatePitch(buf, sampleRate) {
-      let rms = 0;
-      for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
-      rms = Math.sqrt(rms / buf.length);
-      if (rms < 0.015) return -1;
-
-      let bestOffset = -1;
-      let bestCorr = 0;
-      const minOffset = Math.floor(sampleRate / 420);
-      const maxOffset = Math.floor(sampleRate / 75);
-
-      for (let offset = minOffset; offset <= maxOffset; offset++) {
-        let corr = 0;
-        for (let i = 0; i < buf.length - offset; i++) {
-          corr += buf[i] * buf[i + offset];
-        }
-        if (corr > bestCorr) {
-          bestCorr = corr;
-          bestOffset = offset;
-        }
-      }
-      return bestOffset > 0 ? sampleRate / bestOffset : -1;
-    }
-
-    function evaluateVoiceShiftNote() {
-      if (!pitchDetectToggle.checked || pitchReadings.length === 0) return "";
-      const avgHz = pitchReadings.reduce((a, b) => a + b, 0) / pitchReadings.length;
-      pitchReadings = [];
-
-      if (lastSpeakerPitchBaseline === null) {
-        lastSpeakerPitchBaseline = avgHz;
-        return "";
-      }
-      const diff = avgHz - lastSpeakerPitchBaseline;
-      lastSpeakerPitchBaseline = avgHz;
-
-      if (Math.abs(diff) >= 42) {
-        return diff > 0
-          ? " (Voice pitch shifted noticeably higher — likely a different person speaking)"
-          : " (Voice pitch shifted noticeably lower — likely a different person speaking)";
-      }
-      return "";
-    }
-
-    pitchDetectToggle.addEventListener("change", () => {
-      if (pitchDetectToggle.checked) {
-        ensurePitchAnalyser();
-      } else {
-        pitchPill.style.display = "none";
-      }
-    });
-
-    async function connectBLE() {
-      try {
-        bleStatus.textContent = "SCANNING...";
-        bleDevice = await navigator.bluetooth.requestDevice({
-          filters: [{ namePrefix: "Michi" }],
-          optionalServices: [NUS_SERVICE_UUID]
-        });
-
-        bleDevice.addEventListener("gattserverdisconnected", () => {
-          bleRxChar = null;
-          bleDot.classList.remove("ok");
-          bleStatus.textContent = "BLE OFFLINE";
-          bleBtn.textContent = "Link ↘";
-        });
-
-        const server = await bleDevice.gatt.connect();
-        const service = await server.getPrimaryService(NUS_SERVICE_UUID);
-        bleRxChar = await service.getCharacteristic(NUS_RX_UUID);
-
-        bleDot.classList.add("ok");
-        bleStatus.textContent = "LINKED: " + (bleDevice.name || "MICHI");
-        bleBtn.textContent = "Online";
-        sendBLE("HELLO");
-      } catch (err) {
-        bleStatus.textContent = "BLE ABORTED";
-      }
-    }
-
-    function sendBLE(cmd, delayAfterMs = 65) {
-      const clean = String(cmd).trim().toUpperCase();
-      setProjectedExpression(clean);
-      if (!bleRxChar) return;
-      const data = new TextEncoder().encode(clean + "\n");
-      bleWriteQueue = bleWriteQueue
-        .then(async () => {
-          if (bleRxChar.writeValueWithoutResponse) {
-            await bleRxChar.writeValueWithoutResponse(data);
-          } else {
-            await bleRxChar.writeValue(data);
-          }
-          if (delayAfterMs > 0) {
-            await new Promise((r) => setTimeout(r, delayAfterMs));
-          }
-        })
-        .catch(() => {});
-    }
-
-    function startSpeechExpressionCycle(primaryExpr, token) {
-      stopSpeechExpressionCycle();
-      sendBLE("SPEECH_ON", 70);
-      sendBLE(primaryExpr || "WINK", 70);
-
-      let step = 0;
-      speechCycleTimer = setInterval(() => {
-        if (token !== activeTurnToken || appState !== STATE.SPEAKING) {
-          stopSpeechExpressionCycle();
-          return;
-        }
-        step++;
-        if (step % 2 === 1) {
-          const nextPick = SPEECH_CYCLE_POOL[Math.floor(Math.random() * SPEECH_CYCLE_POOL.length)];
-          sendBLE(nextPick, 70);
-        } else {
-          sendBLE(primaryExpr || "WINK", 70);
-        }
-      }, 1750);
-    }
-
-    function stopSpeechExpressionCycle() {
-      if (speechCycleTimer) {
-        clearInterval(speechCycleTimer);
-        speechCycleTimer = null;
-      }
-    }
-
-    bleBtn.addEventListener("click", connectBLE);
-
-    const exprGrid = document.getElementById("exprGrid");
-    EXPRESSIONS.forEach((expr) => {
-      const btn = document.createElement("button");
-      btn.className = "expr-btn";
-      btn.textContent = expr;
-      btn.addEventListener("click", () => sendBLE(expr));
-      exprGrid.appendChild(btn);
-    });
-
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let recActive = false;
-    let pitchSamplerInterval = null;
-
-    if (SpeechRec) {
-      recognition = new SpeechRec();
-      recognition.lang = "en-US";
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = () => {
-        recActive = true;
-        pitchReadings = [];
-        if (pitchDetectToggle.checked) {
-          ensurePitchAnalyser();
-          clearInterval(pitchSamplerInterval);
-          pitchSamplerInterval = setInterval(samplePitchOnce, 140);
-        }
-        if (appState === STATE.IDLE) {
-          setAppState(STATE.LISTENING);
-        }
-      };
-
-      recognition.onresult = (event) => {
-        if (appState === STATE.THINKING || appState === STATE.SPEAKING) {
-          hardStopRecognition();
-          return;
-        }
-
-        const lastIdx = event.results.length - 1;
-        const transcript = event.results[lastIdx][0].transcript.trim();
-        if (!transcript) return;
-
-        if (micMode === "wake") {
-          const now = Date.now();
-          const hasWake = WAKE_REGEX.test(transcript);
-          if (!hasWake && now > wakeWindowUntil) {
-            return;
-          }
-          wakeWindowUntil = now + 6000;
-        }
-
-        hardStopRecognition();
-        const pitchHint = evaluateVoiceShiftNote();
-        startAdachiTurn(transcript, pitchHint);
-      };
-
-      recognition.onerror = () => {
-        recActive = false;
-        clearInterval(pitchSamplerInterval);
-      };
-
-      recognition.onend = () => {
-        recActive = false;
-        clearInterval(pitchSamplerInterval);
-
-        if (appState === STATE.THINKING || appState === STATE.SPEAKING) {
-          return;
-        }
-
-        if (micMode === "ptt") {
-          if (isHoldingPtt) {
-            safeStartRecognition();
-          } else {
-            setAppState(STATE.IDLE);
-          }
-        } else if (micMode === "wake" || micMode === "auto") {
-          setAppState(STATE.IDLE);
-          setTimeout(() => {
-            if (appState === STATE.IDLE && (micMode === "wake" || micMode === "auto")) {
-              safeStartRecognition();
-            }
-          }, 220);
-        }
-      };
-    } else {
-      micHint.textContent = "SpeechRecognition unavailable in this browser. Use text input below.";
-    }
-
-    function safeStartRecognition() {
-      if (!recognition || recActive) return;
-      if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
-      try {
-        recognition.start();
-      } catch (e) {}
-    }
-
-    function hardStopRecognition() {
-      clearInterval(pitchSamplerInterval);
-      if (!recognition) return;
-      try {
-        recognition.abort();
-      } catch (e) {
-        try { recognition.stop(); } catch (err) {}
-      }
-      recActive = false;
-    }
-
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        unlockAudioOnGesture();
-        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        micMode = btn.dataset.mode;
-        hardStopRecognition();
-
-        if (micMode === "ptt") {
-          pttBtn.style.display = "block";
-          micHint.textContent = "Hold button [or Space] to speak, release to send. Locked during replies.";
-          if (appState === STATE.LISTENING) setAppState(STATE.IDLE);
-        } else if (micMode === "wake") {
-          pttBtn.style.display = "none";
-          micHint.textContent = "Say 'Adachi' or 'Little Dude' to talk. Auto-locks while he thinks & speaks.";
-          if (appState === STATE.IDLE) safeStartRecognition();
-        } else {
-          pttBtn.style.display = "none";
-          micHint.textContent = "Single-turn hands-free mode: stops listening as soon as a query starts.";
-          if (appState === STATE.IDLE) safeStartRecognition();
-        }
-      });
-    });
-
-    function beginPttHold(e) {
-      if (e) e.preventDefault();
-      unlockAudioOnGesture();
-      if (micMode !== "ptt") return;
-      if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
-      isHoldingPtt = true;
-      pttBtn.classList.add("holding");
-      pttBtn.textContent = "RECORDING // RELEASE TO SEND";
-      safeStartRecognition();
-    }
-
-    function endPttHold(e) {
-      if (e) e.preventDefault();
-      if (!isHoldingPtt) return;
-      isHoldingPtt = false;
-      pttBtn.classList.remove("holding");
-      pttBtn.textContent = "HOLD TO TRANSMIT [SPACE]";
-      setTimeout(() => {
-        if (!isHoldingPtt && appState === STATE.LISTENING) {
-          try { recognition.stop(); } catch (err) {}
-        }
-      }, 150);
-    }
-
-    pttBtn.addEventListener("pointerdown", beginPttHold);
-    pttBtn.addEventListener("pointerup", endPttHold);
-    pttBtn.addEventListener("pointercancel", endPttHold);
-    pttBtn.addEventListener("contextmenu", (e) => e.preventDefault());
-
-    window.addEventListener("keydown", (e) => {
-      if (e.code === "Space" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
-        if (!e.repeat) beginPttHold(e);
-      }
-    });
-    window.addEventListener("keyup", (e) => {
-      if (e.code === "Space" && isHoldingPtt) {
-        endPttHold(e);
-      }
-    });
-
-    document.getElementById("panicResetBtn").addEventListener("click", () => {
-      activeTurnToken++;
-      stopSpeechExpressionCycle();
-      isHoldingPtt = false;
-      hardStopRecognition();
-      if (activeAbortController) {
-        activeAbortController.abort();
-        activeAbortController = null;
-      }
-      if (activeAudioEl) {
-        activeAudioEl.pause();
-        activeAudioEl = null;
-      }
-      sendBLE("PANIC", 40);
-      setAppState(STATE.IDLE);
-      setLiveResponseBanner("Panic reset — audio & motion cleared.", "STANDBY");
-      if (micMode === "wake" || micMode === "auto") {
-        setTimeout(safeStartRecognition, 250);
-      }
-    });
-
-    document.getElementById("stopAllBtn").addEventListener("click", () => {
-      activeTurnToken++;
-      stopSpeechExpressionCycle();
-      isHoldingPtt = false;
-      hardStopRecognition();
-      if (activeAbortController) {
-        activeAbortController.abort();
-        activeAbortController = null;
-      }
-      if (activeAudioEl) {
-        activeAudioEl.pause();
-        activeAudioEl = null;
-      }
-      sendBLE("SPEECH_OFF", 50);
-      sendBLE("IDLE", 40);
-      setAppState(STATE.IDLE);
-      if (micMode === "wake" || micMode === "auto") {
-        setTimeout(safeStartRecognition, 250);
-      }
-    });
-
-    document.querySelectorAll(".combo-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        unlockAudioOnGesture();
-        const combo = btn.dataset.combo;
-        if (combo === "cabbage") {
-          startAdachiTurn("Look at these great vegetables. Truly the highest form of cuisine.", "");
-        } else if (combo === "tv") {
-          startAdachiTurn("Did someone just mess with the TV channel or am I picking up static again?", "");
-        } else if (combo === "smug") {
-          startAdachiTurn("Case closed. Obviously I saw that coming ten minutes ago.", "");
-        } else if (combo === "shortcircuit") {
-          startAdachiTurn("Hold on, my brain just clipped through the floor.", "");
-        }
-      });
-    });
-
-    async function startAdachiTurn(rawTranscript, pitchHint = "") {
-      if (appState === STATE.THINKING || appState === STATE.SPEAKING) return;
-
-      const myToken = ++activeTurnToken;
-      stopSpeechExpressionCycle();
-      hardStopRecognition();
-      setAppState(STATE.THINKING);
-      setLiveResponseBanner("...processing thought...", "THINKING");
-      sendBLE("THINK", 50);
-
-      const easterEggHint = EASTER_EGG_REGEX.test(rawTranscript)
-        ? " [Easter egg keyword detected: cabbage/TV/Junes/Great Vegetables — lean into the bit!]"
-        : "";
-
-      const speakerName = speakers[activeSpeakerIdx] || "User";
-      const taggedUserMessage = `[${speakerName}]: ${rawTranscript}${pitchHint}${easterEggHint}`;
-
-      appendMessage("user", speakerName, rawTranscript);
-      memoryTurns.push({ role: "user", content: taggedUserMessage });
-      trimAndSaveMemory();
-
-      activeAbortController = new AbortController();
 
       try {
-        const reply = await fetchAdachiReply(taggedUserMessage, activeAbortController.signal);
-        if (myToken !== activeTurnToken) return;
-
-        memoryTurns.push({ role: "assistant", content: reply.text });
-        trimAndSaveMemory();
-
-        appendMessage("adachi", "Adachi", reply.text);
-        setAppState(STATE.SPEAKING);
-        setLiveResponseBanner(reply.text, "SPEAKING");
-        startSpeechExpressionCycle(reply.expr, myToken);
-
-        const blob = await fetchFishAudioBlob(reply.text, activeAbortController.signal);
-        if (myToken !== activeTurnToken) return;
-
-        await playAudioBlob(blob, myToken);
-      } catch (err) {
-        if (err.name !== "AbortError" && myToken === activeTurnToken) {
-          stopSpeechExpressionCycle();
-          sendBLE("GLITCH", 50);
-          const errMsg = err?.message || "Request failed";
-          setLiveResponseBanner(errMsg, "GLITCH");
-          appendMessage("adachi", "System", errMsg);
-        }
-      } finally {
-        if (myToken === activeTurnToken) {
-          stopSpeechExpressionCycle();
-          activeAbortController = null;
-          sendBLE("SPEECH_OFF", 60);
-          sendBLE("IDLE", 40);
-          setAppState(STATE.IDLE);
-          wakeWindowUntil = Date.now() + 6000;
-
-          if (micMode === "wake" || micMode === "auto") {
-            setTimeout(() => {
-              if (appState === STATE.IDLE && myToken === activeTurnToken) {
-                safeStartRecognition();
-              }
-            }, 250);
-          }
-        }
-      }
-    }
-
-    async function fetchAdachiReply(latestMessage, signal) {
-      const res = await fetch(DEFAULT_WORKER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal,
-        body: JSON.stringify({
-          message: latestMessage,
-          speaker: speakers[activeSpeakerIdx] || "User",
-          history: memoryTurns.slice(-MAX_MEMORY_TURNS),
-          pinnedMemory: pinnedMemoryInput.value.trim(),
-          crowdMode: crowdToggle.checked,
-          vibe: vibeSelect.value
-        })
-      });
-
-      const rawBody = await res.text();
-      if (!res.ok) {
-        throw new Error(`Worker HTTP ${res.status}: ${rawBody.slice(0, 120)}`);
-      }
-
-      let data;
-      try {
-        data = JSON.parse(rawBody);
-      } catch (_) {
-        throw new Error(`Worker non-JSON reply: ${rawBody.slice(0, 120)}`);
-      }
-
-      if (data._fallbackReason) {
-        appendMessage("adachi", "System", "Fallback note: " + data._fallbackReason);
-      }
-
-      let spokenText = "";
-      let expr = "IDLE";
-
-      if (typeof data.text === "string" && data.text.trim()) {
-        spokenText = data.text.trim();
-        expr = String(data.expr || "IDLE").toUpperCase();
-      } else if (Array.isArray(data.beats) && data.beats.length > 0) {
-        spokenText = data.beats
-          .map((b) => String(b.text || "").trim())
-          .filter(Boolean)
-          .join(" ");
-        expr = String(data.beats[0]?.expr || "IDLE").toUpperCase();
-      } else {
-        spokenText = String(data.reply || "...").trim();
-      }
-
-      if (!EXPRESSIONS.includes(expr)) expr = "IDLE";
-      return { text: spokenText || "...", expr };
-    }
-
-    async function fetchFishAudioBlob(text, parentSignal) {
-      if (!DEFAULT_TTS_URL) throw new Error("DEFAULT_TTS_URL is empty");
-      if (!text) throw new Error("Empty text for Fish Audio");
-
-      const controller = new AbortController();
-      const onParentAbort = () => controller.abort();
-      if (parentSignal) parentSignal.addEventListener("abort", onParentAbort, { once: true });
-      const timer = setTimeout(() => controller.abort(), 15000);
-
-      try {
-        const res = await fetch(DEFAULT_TTS_URL, {
+        const res = await fetch(getTtsUrl(), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({ text })
+          body: JSON.stringify({ text: clean })
         });
 
-        if (!res.ok) {
-          let detail = "";
-          try {
-            const errJson = await res.json();
-            detail = errJson?.details || errJson?.error || "";
-          } catch (_) {
-            detail = await res.text().catch(() => "");
-          }
-          throw new Error(`Fish Audio HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 140)}` : ""}`);
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.ok || !contentType.includes("audio")) {
+          const errPayload = await res.text();
+          throw new Error(`TTS HTTP ${res.status}: ${errPayload.slice(0, 140)}`);
         }
 
-        const buf = await res.arrayBuffer();
-        if (!buf || buf.byteLength === 0) {
-          throw new Error("Fish Audio returned empty audio");
-        }
-        return new Blob([buf], { type: "audio/mpeg" });
-      } finally {
-        clearTimeout(timer);
-        if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
-      }
-    }
-
-    function playAudioBlob(blob, token) {
-      return new Promise((resolve) => {
-        if (!blob || token !== activeTurnToken) {
-          resolve();
-          return;
-        }
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio();
-        audio.preload = "auto";
-        activeAudioEl = audio;
-
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(fallbackTimer);
-          URL.revokeObjectURL(url);
-          if (activeAudioEl === audio) activeAudioEl = null;
-          resolve();
-        };
-
-        const fallbackTimer = setTimeout(finish, 20000);
-
-        audio.onended = finish;
-        audio.onerror = () => {
-          appendMessage("adachi", "System", "Browser couldn't decode MP3 audio stream");
-          finish();
-        };
-        audio.src = url;
-        audio.load();
-        audio.play().catch((err) => {
-          appendMessage("adachi", "System", "Audio play blocked: " + (err?.message || "check media volume/gesture"));
-          finish();
-        });
-      });
-    }
-
-    function schedulePatrol() {
-      clearTimeout(patrolTimer);
-      const delay = 4500 + Math.random() * 3000;
-      patrolTimer = setTimeout(() => {
-        if (patrolToggle.checked && appState === STATE.IDLE) {
-          const pool = ["IDLE", "IDLE", "SUS", "SLEEPY", "COOL", "DERP", "WINK"];
-          sendBLE(pool[Math.floor(Math.random() * pool.length)]);
-        }
-        schedulePatrol();
-      }, delay);
-    }
-    schedulePatrol();
-
-    function trimAndSaveMemory() {
-      if (memoryTurns.length > MAX_MEMORY_TURNS) {
-        memoryTurns = memoryTurns.slice(-MAX_MEMORY_TURNS);
-      }
-      localStorage.setItem("adachi_memory", JSON.stringify(memoryTurns));
-      memCount.textContent = String(memoryTurns.length);
-    }
-
-    function appendMessage(role, label, text) {
-      const div = document.createElement("div");
-      div.className = "msg " + role;
-      const tag = document.createElement("span");
-      tag.className = "tag";
-      tag.textContent = label;
-      div.appendChild(tag);
-      div.appendChild(document.createTextNode(text));
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    memoryTurns.forEach((m) => {
-      const match = m.content.match(/^\[([^\]]+)\]:\s*(.*)$/);
-      if (m.role === "user" && match) {
-        appendMessage("user", match[1], match[2]);
-      } else {
-        appendMessage(m.role === "user" ? "user" : "adachi", m.role === "user" ? "User" : "Adachi", m.content);
-      }
-    });
-    memCount.textContent = String(memoryTurns.length);
-
-    document.getElementById("textForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      unlockAudioOnGesture();
-      const input = document.getElementById("textInput");
-      const val = input.value.trim();
-      if (!val || appState === STATE.THINKING || appState === STATE.SPEAKING) return;
-      input.value = "";
-      startAdachiTurn(val);
-    });
-
-    document.getElementById("clearMemBtn").addEventListener("click", () => {
-      memoryTurns = [];
-      localStorage.removeItem("adachi_memory");
-      chatBox.innerHTML = "";
-      memCount.textContent = "0";
-    });
-
-    pinnedMemoryInput.addEventListener("input", () => {
-      localStorage.setItem("adachi_pinned_memory", pinnedMemoryInput.value);
-    });
-
-    document.getElementById("testVoiceBtn").addEventListener("click", async () => {
-      unlockAudioOnGesture();
-      if (appState !== STATE.IDLE) return;
-      const myToken = ++activeTurnToken;
-      const sampleLine = "Yeah, I can hear you fine. Let's see if we actually have anything worth talking about.";
-      setAppState(STATE.SPEAKING);
-      setLiveResponseBanner(sampleLine, "SPEAKING");
-      startSpeechExpressionCycle("WINK", myToken);
-      try {
-        const blob = await fetchFishAudioBlob(sampleLine);
-        if (myToken === activeTurnToken) {
-          await playAudioBlob(blob, myToken);
-        }
+        const blob = await res.blob();
+        const audioUrl = URL.createObjectURL(blob);
+        const audio = new Audio(audioUrl);
+        currentAudio = audio;
+        audio.onended = () => URL.revokeObjectURL(audioUrl);
+        await audio.play();
       } catch (err) {
-        appendMessage("adachi", "System", "Fish voice test failed: " + (err?.message || "unknown error"));
-      } finally {
-        if (myToken === activeTurnToken) {
-          stopSpeechExpressionCycle();
-          sendBLE("SPEECH_OFF", 60);
-          sendBLE("IDLE", 40);
-          setAppState(STATE.IDLE);
+        appendLog("SYSTEM", err.message || String(err), "sys");
+        if ("speechSynthesis" in window) {
+          const utter = new SpeechSynthesisUtterance(clean);
+          window.speechSynthesis.speak(utter);
         }
       }
+    }
+
+    async function sendMessage() {
+      const rawText = promptInput.value.trim();
+      if (!rawText) return;
+      promptInput.value = "";
+
+      const speaker = (speakerInput.value || "Victor").trim();
+      const tagged = `[${speaker}]: ${rawText}`;
+      appendLog(speaker.toUpperCase(), rawText);
+      history.push({ role: "user", content: tagged });
+
+      try {
+        const res = await fetch(getWorkerUrl() + "/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: tagged,
+            speaker,
+            history,
+            crowdMode: crowdToggle.checked,
+            vibe: vibeSelect.value
+          })
+        });
+
+        const data = await res.json();
+        const replyText = data.text || "No response text returned.";
+        const expr = data.expr || "IDLE";
+
+        statusLine.textContent = `EXPR: ${expr} // LIVE`;
+        appendLog(`ADACHI (${expr})`, replyText, "adachi");
+        history.push({ role: "assistant", content: replyText });
+
+        if (data._fallbackReason) {
+          appendLog("SYSTEM", "Fallback note: " + data._fallbackReason, "sys");
+        }
+
+        await speakText(replyText);
+      } catch (err) {
+        appendLog("SYSTEM", "Worker request failed: " + (err.message || String(err)), "sys");
+      }
+    }
+
+    document.getElementById("saveUrlsBtn").addEventListener("click", () => {
+      const w = cleanUrl(workerInput.value, DEFAULT_WORKER_URL);
+      const t = cleanUrl(ttsInput.value, w + "/tts");
+      workerInput.value = w;
+      ttsInput.value = t;
+      localStorage.setItem(LS_WORKER, w);
+      localStorage.setItem(LS_TTS, t);
+      appendLog("SYSTEM", `Saved endpoints: ${w} and ${t}`);
+    });
+
+    document.getElementById("testVoiceBtn").addEventListener("click", () => {
+      speakText("Yeah, I'm awake. Try not to bore me.");
+    });
+
+    document.getElementById("sendBtn").addEventListener("click", sendMessage);
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    document.getElementById("wipeBtn").addEventListener("click", () => {
+      logBox.innerHTML = "";
+      history = [];
+      statusLine.textContent = "EXPR: IDLE // CLEARED";
     });
   </script>
 </body>
